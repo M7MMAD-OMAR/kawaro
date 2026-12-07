@@ -9,8 +9,8 @@ Kawaro is a local file converter. Your files stay on your machine.
   written to a temporary file and renamed beside the original.
 - **No telemetry, no analytics, no accounts in the app.** The app sends
   nothing about your files, conversions or usage.
-- **The website** counts visits in aggregate, without cookies and without
-  identifying visitors. This applies to the website only, never to the app.
+- **The website** has no analytics script. The host sees ordinary request
+  logs, as any web host does.
 - **The only network access** is an optional update check, once a day. The app
   reads a signed manifest from GitHub Releases, verifies the signature, the
   size and the SHA-256 of a download before installing anything. GitHub sees

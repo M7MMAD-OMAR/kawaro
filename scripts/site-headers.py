@@ -9,15 +9,11 @@ after the build date, so a stale deploy shows.
 import base64
 import datetime
 import hashlib
-import json
 import pathlib
 import re
 import sys
 
 out = pathlib.Path(sys.argv[1])
-# The only foreign origin: the website's aggregate visit counter (not the app).
-# One source of truth: scripts/site/analytics.json (docs/analytics.md).
-STATS = json.loads((pathlib.Path(__file__).resolve().parent / "site" / "analytics.json").read_text(encoding="utf-8"))["host"].rstrip("/")
 hashes = set()
 for f in out.rglob("*.html"):
     for m in re.finditer(r"<script(?![^>]*\bsrc=)([^>]*)>(.*?)</script>", f.read_text(encoding="utf-8"), re.S):
@@ -26,13 +22,13 @@ for f in out.rglob("*.html"):
             hashes.add("'sha256-" + base64.b64encode(d).decode() + "'")
 csp = "; ".join([
     "default-src 'none'",
-    "script-src 'self' 'wasm-unsafe-eval' " + " ".join(sorted(hashes)) + " " + STATS,
+    "script-src 'self' 'wasm-unsafe-eval' " + " ".join(sorted(hashes)),
     "style-src 'self'",
     "style-src-attr 'unsafe-inline'",
     "img-src 'self'",
     "media-src 'self'",
     "font-src 'self'",
-    "connect-src 'self' " + STATS,
+    "connect-src 'self'",
     "worker-src 'self'",
     "manifest-src 'self'",
     "object-src 'none'",
