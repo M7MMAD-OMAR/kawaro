@@ -1061,12 +1061,17 @@ def parse_changelog():
             rels.append(cur)
         elif cur is not None and ln.startswith("- "):
             body = ln[2:]
+            # A story reference is repository prose: the site prints the
+            # plain id, never the link, whatever target the line names (S-167).
+            body = re.sub(r"\[(S-[0-9]+[a-z]*)\]\([^)]*\)", r"\1", body)
             arm = re.search(r"«([^»]+)»\s*$", body)
             ar_text = arm.group(1) if arm else ""
             en = body[: arm.start()].strip() if arm else body
             title = en.split(":")[0].strip() if ":" in en[:140] else en[:90]
             cur["items"].append((title, ar_text))
-    return rels
+    # An empty [Unreleased] section is no release: printing it repeats the
+    # version heading with nothing under it (S-167).
+    return [r for r in rels if r["items"] or r["version"] != "Unreleased"]
 
 
 def releases_md(lang):
@@ -1246,7 +1251,10 @@ def release_blocks(lang):
         tag_link = f"{RELEASES}/tag/v{ver}"
         date = f'<time>{r["date"]}</time>' if r["date"] else ""
         name = f' <span class="muted">{html.escape(r["name"])}</span>' if r["name"] and ar else ""
-        out.append(f'<article class="release"><h2 id="v{ver.replace(".", "-")}"><span dir="ltr">{ver}</span>{name}</h2>'
+        # The unreleased block borrows the upcoming version for its number,
+        # so its heading id must not collide with that release's heading (S-167).
+        ident = "v-unreleased" if unreleased else "v" + ver.replace(".", "-")
+        out.append(f'<article class="release"><h2 id="{ident}"><span dir="ltr">{ver}</span>{name}</h2>'
                    f'<p class="meta"><span class="{cls}">{pill}</span> {date} '
                    f'<a href="{tag_link}">GitHub</a></p><ul>{items}</ul>{more_html}</article>')
     return "".join(out)
@@ -1281,7 +1289,11 @@ def feed_xml(lang):
     now = newest_date() + "T00:00:00Z"
     entries = []
     for r in parse_changelog():
-        ver = VERSION if r["version"] == "Unreleased" else r["version"]
+        if r["version"] == "Unreleased":
+            # An unreleased version has no tag to link, and its id would
+            # duplicate the id of the released version of the same number (S-167).
+            continue
+        ver = r["version"]
         upd = (r["date"] + "T00:00:00Z") if r["date"] else now
         summary = "; ".join(html.escape((arx or en) if ar else en) for en, arx in r["items"][:6])
         entries.append(f"<entry><title>Kawaro {ver}</title><id>{RELEASES}/tag/v{ver}</id>"
