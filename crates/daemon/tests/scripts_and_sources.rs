@@ -323,10 +323,26 @@ fn s170_the_runner_lists_its_targets_and_refuses_an_unknown_one() {
         .current_dir(root())
         .output()
         .unwrap();
+    // A real runner run on this tree may already have a tests/out
+    // directory; a dry run adds nothing to it.
+    let out_dir = root().join("tests/out");
+    let before = dir_listing(&out_dir);
     let (_, err) = out_text(&dry);
     assert!(dry.status.success(), "{err}");
-    assert!(
-        !root().join("tests/out").exists(),
-        "a dry run writes nothing"
-    );
+    assert_eq!(dir_listing(&out_dir), before, "a dry run writes nothing");
+}
+
+/// The sorted entry names of `dir`, or an empty list when it does not
+/// exist.
+fn dir_listing(dir: &Path) -> Vec<String> {
+    let mut names: Vec<String> = std::fs::read_dir(dir)
+        .map(|entries| {
+            entries
+                .filter_map(|e| e.ok())
+                .filter_map(|e| e.file_name().into_string().ok())
+                .collect()
+        })
+        .unwrap_or_default();
+    names.sort();
+    names
 }

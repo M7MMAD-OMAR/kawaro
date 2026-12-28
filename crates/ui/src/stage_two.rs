@@ -1220,9 +1220,7 @@ impl StageTwoState {
     /// last result's format replaces the action's extension while a
     /// preview is shown. A combined action names it after the first input.
     fn output_name(&self) -> Option<String> {
-        if self.path.file_name().is_none() {
-            return None;
-        }
+        self.path.file_name()?;
         let output = match self.output_format() {
             Some(format) if !format.is_empty() => OutputSpec {
                 ext: format,

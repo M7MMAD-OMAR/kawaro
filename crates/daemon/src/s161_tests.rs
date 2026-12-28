@@ -5,7 +5,7 @@
 //! `ffmpeg` on PATH is `crates/daemon/tests/s161_startup.rs`.
 
 use crate::server;
-use crate::state::{Shared, State};
+use crate::state::{Shared, State, lock};
 use kawaro_core::config::Config;
 use kawaro_core::engine::{CancelToken, EngineError, Estimate, Progress, Task, TaskOutcome};
 use kawaro_core::queue::Queue;
@@ -47,7 +47,7 @@ impl Engine for GatedProbe {
 
     fn available(&self) -> bool {
         self.probed.store(true, Ordering::SeqCst);
-        let rx = self.gate.lock().unwrap_or_else(|e| e.into_inner()).take();
+        let rx = lock(&self.gate).take();
         if let Some(rx) = rx {
             // The real probe child would run here.
             let _ = rx.recv();

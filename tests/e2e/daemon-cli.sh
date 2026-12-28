@@ -306,8 +306,10 @@ s5_cancel() {
   mkdir -p "$dir"
   CANCEL_MARKER="e2e-cancel-$RANDOM$RANDOM"
   input="$dir/$CANCEL_MARKER.mp4"
+  # The built-in mpeg4 encoder: every ffmpeg has it, the patent encumbered
+  # libx264 is absent from Fedora's ffmpeg-free.
   ffmpeg -loglevel error -f lavfi -i testsrc=size=640x360:rate=25 -t 60 \
-    -c:v libx264 -preset ultrafast -crf 30 -pix_fmt yuv420p "$input"
+    -c:v mpeg4 -q:v 28 "$input"
   gen_rc=$?
   check "scenario 5: the 60 s testsrc fixture is generated (rc=$gen_rc, input: $CANCEL_MARKER.mp4)" \
     '[ "$gen_rc" -eq 0 ] && [ -f "$input" ]'
