@@ -191,7 +191,8 @@ fn ac2_other_keys_round_trip_unchanged() {
         "language = \"ar\"\nquality = \"max\"\nfuture-key = 3\nnotify_mode = \"long\"\n",
     );
     let (c, warn) = Config::load_from(&p);
-    assert!(warn.is_none(), "{warn:?}");
+    // S-158: the unknown key is still ignored, and now it warns.
+    assert!(warn.unwrap().contains("future-key"), "{warn:?}");
     let out = dir.path().join("out.toml");
     c.save_to(&out).unwrap();
     let (again, warn) = Config::load_from(&out);
