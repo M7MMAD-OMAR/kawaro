@@ -30,7 +30,7 @@ fn written(dir: &Path, name: &str, text: &[u8]) {
 }
 
 #[test]
-fn a_broken_file_does_not_stop_the_others() {
+fn s157_a_broken_file_does_not_stop_the_others() {
     let dir = tempfile::tempdir().unwrap();
     written(dir.path(), "a.toml", action("fx.a").as_bytes());
     written(dir.path(), "b.toml", b"not toml [[");
@@ -48,7 +48,7 @@ fn a_broken_file_does_not_stop_the_others() {
 }
 
 #[test]
-fn a_file_repeating_an_earlier_file_id_is_reported_and_skipped() {
+fn s157_a_file_repeating_an_earlier_file_id_is_reported_and_skipped() {
     let dir = tempfile::tempdir().unwrap();
     written(dir.path(), "a.toml", action("fx.same").as_bytes());
     written(dir.path(), "b.toml", action("fx.same").as_bytes());
@@ -63,7 +63,7 @@ fn a_file_repeating_an_earlier_file_id_is_reported_and_skipped() {
 }
 
 #[test]
-fn an_override_of_a_built_in_is_kept_and_reported() {
+fn s157_an_override_of_a_built_in_is_kept_and_reported() {
     let dir = tempfile::tempdir().unwrap();
     // The same override the S-002 user-dir fixture makes.
     let override_text = r#"[[action]]
@@ -108,7 +108,7 @@ quality = 50
 }
 
 #[test]
-fn a_missing_dir_and_an_empty_dir_give_no_notes() {
+fn s157_a_missing_dir_and_an_empty_dir_give_no_notes() {
     let dir = tempfile::tempdir().unwrap();
     let mut reg = Registry::default();
     assert!(
@@ -121,7 +121,7 @@ fn a_missing_dir_and_an_empty_dir_give_no_notes() {
 }
 
 #[test]
-fn an_unreadable_file_is_a_note_and_the_others_load() {
+fn s157_an_unreadable_file_is_a_note_and_the_others_load() {
     let dir = tempfile::tempdir().unwrap();
     written(dir.path(), "a.toml", action("fx.a").as_bytes());
     // A directory named like a file: `read_to_string` refuses it.
@@ -134,7 +134,7 @@ fn an_unreadable_file_is_a_note_and_the_others_load() {
 }
 
 #[test]
-fn an_invalid_action_is_reported_with_its_file() {
+fn s157_an_invalid_action_is_reported_with_its_file() {
     let dir = tempfile::tempdir().unwrap();
     // ring must be 1 or 2.
     written(
@@ -153,7 +153,7 @@ fn an_invalid_action_is_reported_with_its_file() {
 
 proptest::proptest! {
     #[test]
-    fn arbitrary_bytes_in_one_file_never_stop_the_others(bytes in proptest::collection::vec(proptest::prelude::any::<u8>(), 0..200)) {
+    fn s157_arbitrary_bytes_in_one_file_never_stop_the_others(bytes in proptest::collection::vec(proptest::prelude::any::<u8>(), 0..200)) {
         let dir = tempfile::tempdir().unwrap();
         written(dir.path(), "a.toml", action("fx.a").as_bytes());
         written(dir.path(), "b.toml", &bytes);

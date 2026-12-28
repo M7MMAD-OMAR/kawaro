@@ -14,7 +14,7 @@ fn from_text(text: &str) -> (Config, Option<String>) {
 }
 
 #[test]
-fn the_two_type_typos_warn_and_keep_the_defaults() {
+fn s158_the_two_type_typos_warn_and_keep_the_defaults() {
     let (c, warn) = from_text("[mcp]\nread_only = \"true\"\npreview_px = \"512\"\n");
     // The parsed values are still the defaults.
     assert!(c.read_only, "read_only keeps its default true");
@@ -27,7 +27,7 @@ fn the_two_type_typos_warn_and_keep_the_defaults() {
 }
 
 #[test]
-fn a_valid_table_an_empty_file_and_a_missing_file_produce_no_warning() {
+fn s158_a_valid_table_an_empty_file_and_a_missing_file_produce_no_warning() {
     let (c, warn) = from_text(
         "[mcp]\nenabled = true\nread_only = false\nallowed_roots = [\"/tmp\"]\nmax_files = 5\naudit = false\npreview_px = 1024\naudit_path = \"a.jsonl\"\n",
     );
@@ -46,7 +46,7 @@ fn a_valid_table_an_empty_file_and_a_missing_file_produce_no_warning() {
 }
 
 #[test]
-fn from_table_still_parses_a_broken_table_to_the_defaults() {
+fn s158_from_table_still_parses_a_broken_table_to_the_defaults() {
     let table: toml::Table =
         toml::from_str("[mcp]\nread_only = \"true\"\npreview_px = \"512\"\n").unwrap();
     let c = Config::from_table(&table);
@@ -54,7 +54,7 @@ fn from_table_still_parses_a_broken_table_to_the_defaults() {
 }
 
 #[test]
-fn from_table_with_warnings_names_the_key_and_the_expected_type() {
+fn s158_from_table_with_warnings_names_the_key_and_the_expected_type() {
     let table: toml::Table = toml::from_str(
         "[mcp]\nread_only = \"true\"\npreview_px = \"512\"\nmax_files = 0\nnope = 1\n",
     )
@@ -77,7 +77,7 @@ fn from_table_with_warnings_names_the_key_and_the_expected_type() {
 }
 
 #[test]
-fn from_table_with_warnings_is_empty_for_a_valid_and_an_empty_table() {
+fn s158_from_table_with_warnings_is_empty_for_a_valid_and_an_empty_table() {
     let table: toml::Table = toml::from_str(
         "[mcp]\nenabled = true\nread_only = false\nallowed_roots = [\"/tmp\"]\nmax_files = 5\naudit = false\npreview_px = 1024\naudit_path = \"a.jsonl\"\n",
     )
@@ -91,7 +91,7 @@ fn from_table_with_warnings_is_empty_for_a_valid_and_an_empty_table() {
 }
 
 #[test]
-fn from_file_with_warnings_returns_the_lines_without_printing() {
+fn s158_from_file_with_warnings_returns_the_lines_without_printing() {
     let dir = tempfile::tempdir().unwrap();
     let p = dir.path().join("config.toml");
     std::fs::write(&p, "[mcp]\nread_only = \"true\"\n").unwrap();
@@ -121,7 +121,7 @@ fn any_toml_value() -> impl proptest::strategy::Strategy<Value = toml::Value> {
 
 proptest::proptest! {
     #[test]
-    fn preview_px_with_any_toml_value_either_parses_or_warns_once(value in any_toml_value()) {
+    fn s158_preview_px_with_any_toml_value_either_parses_or_warns_once(value in any_toml_value()) {
         let dir = tempfile::tempdir().unwrap();
         let p = dir.path().join("config.toml");
         let mut mcp = toml::Table::new();

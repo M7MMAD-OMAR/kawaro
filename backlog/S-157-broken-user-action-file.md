@@ -41,21 +41,21 @@ S-096: the hive explains why a file has no actions.
 - AC1: three user files with the middle one broken load the two good
   actions and return exactly one note naming the broken file and its
   reason. `add_dir` still fails on the same directory (unchanged for its
-  callers). Test: `a_broken_file_does_not_stop_the_others`.
+  callers). Test: `s157_a_broken_file_does_not_stop_the_others`.
 - AC2: a file repeating an id an earlier file of the same call used is
   reported as a duplicate and skipped; the first file in name order wins.
-  Test: `a_file_repeating_an_earlier_file_id_is_reported_and_skipped`.
+  Test: `s157_a_file_repeating_an_earlier_file_id_is_reported_and_skipped`.
 - AC3: a user file that redeclares a built-in id is reported with its path,
   the built-in id stays resolvable exactly once, and the registry's
   existing in-place override rule is kept (checked against
   `ac2_user_dir_overrides_builtin`; the registry does not grow a second,
-  shadowing entry). Test: `an_override_of_a_built_in_is_kept_and_reported`.
+  shadowing entry). Test: `s157_an_override_of_a_built_in_is_kept_and_reported`.
 - AC4: a missing or empty directory gives no notes and no error; an
   unreadable file (a directory named `*.toml`) and an action that fails
   validation are notes and the sibling files load.
-  Tests: `a_missing_dir_and_an_empty_dir_give_no_notes`,
-  `an_unreadable_file_is_a_note_and_the_others_load`,
-  `an_invalid_action_is_reported_with_its_file`.
+  Tests: `s157_a_missing_dir_and_an_empty_dir_give_no_notes`,
+  `s157_an_unreadable_file_is_a_note_and_the_others_load`,
+  `s157_an_invalid_action_is_reported_with_its_file`.
 - AC5: the daemon built by `load_registry` uses the lenient load and prints
   one line per skipped file. The daemon is a binary crate, so this is
   pinned at source level like the S-041 AC4 contract in
@@ -70,7 +70,7 @@ S-096: the hive explains why a file has no actions.
   Test: `crates/cli/tests/s157_doctor_actions.rs`.
 - AC8: property: arbitrary bytes in one file never stop the valid files
   from loading and never panic, and every note names that one file.
-  Test: `arbitrary_bytes_in_one_file_never_stop_the_others` (proptest).
+  Test: `s157_arbitrary_bytes_in_one_file_never_stop_the_others` (proptest).
 
 ## Test cases
 

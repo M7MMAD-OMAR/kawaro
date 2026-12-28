@@ -46,7 +46,7 @@ fn stderr(o: &Output) -> String {
 }
 
 #[test]
-fn doctor_shows_the_unknown_key_and_the_mcp_typos() {
+fn s158_doctor_shows_the_unknown_key_and_the_mcp_typos() {
     let env = Env::new();
     std::fs::write(
         env.root().join("kawaro").join("config.toml"),
@@ -72,7 +72,7 @@ fn doctor_shows_the_unknown_key_and_the_mcp_typos() {
 }
 
 #[test]
-fn doctor_prints_settings_ok_when_the_config_is_clean() {
+fn s158_doctor_prints_settings_ok_when_the_config_is_clean() {
     let env = Env::new();
     // No config.toml at all: nothing to warn about.
     let o = env.cmd(&["doctor"]).output().unwrap();

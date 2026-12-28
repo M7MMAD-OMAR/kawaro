@@ -88,7 +88,7 @@ fn formats_action_ids() -> Vec<String> {
 }
 
 #[test]
-fn a_broken_user_file_does_not_hide_the_other_user_actions() {
+fn s157_a_broken_user_file_does_not_hide_the_other_user_actions() {
     let ids = formats_action_ids();
     assert!(
         ids.contains(&String::from("user.good")),

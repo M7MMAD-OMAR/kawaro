@@ -48,11 +48,11 @@ a documented decision and stays; what is missing is the warning.
   file produce none. Tests: `crates/mcp/tests/s158_config_warnings.rs`.
 - AC3: property, core: an unknown key with an arbitrary TOML value always
   parses to the defaults and produces exactly one warning naming the key,
-  never a panic. Test: `unknown_key_with_any_toml_value_warns_once`
+  never a panic. Test: `s158_unknown_key_with_any_toml_value_warns_once`
   (proptest).
 - AC4: property, MCP: for `preview_px` with an arbitrary TOML value, either
   the value is applied or exactly one warning names the key, never a panic.
-  Test: `preview_px_with_any_toml_value_either_parses_or_warns_once`
+  Test: `s158_preview_px_with_any_toml_value_either_parses_or_warns_once`
   (proptest).
 - AC5: `kawaro doctor` prints the warning lines in its `settings` block.
   Test: `crates/cli/tests/s158_doctor_settings.rs`.

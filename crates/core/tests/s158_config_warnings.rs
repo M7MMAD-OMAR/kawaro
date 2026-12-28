@@ -13,7 +13,7 @@ fn written(dir: &Path, text: &str) -> PathBuf {
 }
 
 #[test]
-fn an_unknown_key_warns_and_is_ignored() {
+fn s158_an_unknown_key_warns_and_is_ignored() {
     let dir = tempfile::tempdir().unwrap();
     let p = written(dir.path(), "future-key = 3\nquality = \"max\"\n");
     let (c, warn) = Config::load_from(&p);
@@ -25,7 +25,7 @@ fn an_unknown_key_warns_and_is_ignored() {
 }
 
 #[test]
-fn valid_empty_and_missing_files_produce_no_warning() {
+fn s158_valid_empty_and_missing_files_produce_no_warning() {
     let dir = tempfile::tempdir().unwrap();
     // A file with only known keys, as `save_to` writes it.
     let saved = dir.path().join("saved.toml");
@@ -47,7 +47,7 @@ fn valid_empty_and_missing_files_produce_no_warning() {
 }
 
 #[test]
-fn a_wrong_typed_known_key_still_falls_back_with_a_warning() {
+fn s158_a_wrong_typed_known_key_still_falls_back_with_a_warning() {
     let dir = tempfile::tempdir().unwrap();
     let p = written(dir.path(), "notify = \"yes\"\n");
     let (c, warn) = Config::load_from(&p);
@@ -73,7 +73,7 @@ fn any_toml_value() -> impl proptest::strategy::Strategy<Value = toml::Value> {
 
 proptest::proptest! {
     #[test]
-    fn unknown_key_with_any_toml_value_warns_once(value in any_toml_value()) {
+    fn s158_unknown_key_with_any_toml_value_warns_once(value in any_toml_value()) {
         let dir = tempfile::tempdir().unwrap();
         let mut table = toml::Table::new();
         table.insert(String::from("mystery-key"), value);

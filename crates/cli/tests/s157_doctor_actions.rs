@@ -81,7 +81,7 @@ fn setup(env: &Env) {
 }
 
 #[test]
-fn doctor_prints_the_failing_user_action_file() {
+fn s157_doctor_prints_the_failing_user_action_file() {
     let env = Env::new();
     setup(&env);
     let o = env.cmd(&["doctor"]).output().unwrap();
@@ -98,7 +98,7 @@ fn doctor_prints_the_failing_user_action_file() {
 }
 
 #[test]
-fn actions_still_lists_the_good_user_action_next_to_a_broken_one() {
+fn s157_actions_still_lists_the_good_user_action_next_to_a_broken_one() {
     let env = Env::new();
     setup(&env);
     let png = env.root().join("a.png");
