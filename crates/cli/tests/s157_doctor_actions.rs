@@ -87,8 +87,14 @@ fn doctor_prints_the_failing_user_action_file() {
     let o = env.cmd(&["doctor"]).output().unwrap();
     assert!(o.status.success(), "{}", stderr(&o));
     let text = stdout(&o);
-    assert!(text.contains("user actions"), "no user actions block:\n{text}");
-    assert!(text.contains("b_broken.toml"), "the broken file is not named:\n{text}");
+    assert!(
+        text.contains("user actions"),
+        "no user actions block:\n{text}"
+    );
+    assert!(
+        text.contains("b_broken.toml"),
+        "the broken file is not named:\n{text}"
+    );
 }
 
 #[test]

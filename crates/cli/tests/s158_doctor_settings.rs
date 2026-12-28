@@ -4,7 +4,7 @@
 
 #![cfg(unix)]
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Command, Output};
 
 const BIN: &str = env!("CARGO_BIN_EXE_kawaro");
@@ -57,9 +57,15 @@ fn doctor_shows_the_unknown_key_and_the_mcp_typos() {
     assert!(o.status.success(), "{}", stderr(&o));
     let text = stdout(&o);
     assert!(text.contains("settings"), "no settings block:\n{text}");
-    assert!(text.contains("future-key"), "the unknown key is not named:\n{text}");
+    assert!(
+        text.contains("future-key"),
+        "the unknown key is not named:\n{text}"
+    );
     assert!(text.contains("read_only"), "the mcp typo is not named:\n{text}");
-    assert!(text.contains("preview_px"), "the mcp typo is not named:\n{text}");
+    assert!(
+        text.contains("preview_px"),
+        "the mcp typo is not named:\n{text}"
+    );
 }
 
 #[test]

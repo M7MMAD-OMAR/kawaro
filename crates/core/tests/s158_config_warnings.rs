@@ -7,7 +7,7 @@ use kawaro_core::config::{Config, Quality, Theme};
 use std::path::{Path, PathBuf};
 
 fn written(dir: &Path, text: &str) -> PathBuf {
-    let p = dir.path().join("config.toml");
+    let p = dir.join("config.toml");
     std::fs::write(&p, text).unwrap();
     p
 }
