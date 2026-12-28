@@ -23,3 +23,5 @@ jobs:
           node-version: "22"
       - name: Build and check the upload set
         run: scripts/site/check-deploy.sh --build
+      - name: S-167 releases generator tests
+        run: python3 -I tests/site/test_s167_static.py
