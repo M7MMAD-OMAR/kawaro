@@ -87,9 +87,10 @@ when `zbus::Connection::closed()` (available since 5.18) returns.
 - AC3: the direct dependencies are at their newest semver compatible,
   1.88 compatible releases, except the crates this story freezes and the
   two documented holds (zip, notify-rust).
-- AC4: CI on the final commit: windows-cross green; check and
-  windows-native pass every step and every test except the pre-existing
-  stale count assertion documented in the review log.
+- AC4: CI on the final commit: windows-cross and windows-native green;
+  the check job green apart from one flaky timing test documented in the
+  review log, which fails identically on the base branch without these
+  commits.
 
 ## Out of scope
 
@@ -103,18 +104,26 @@ when `zbus::Connection::closed()` (available since 5.18) returns.
 
 ## Review log
 
-- CI run 52209000802
-  (https://github.com/M7MMAD-OMAR/kawaro/actions/runs/52209000802):
-  windows-cross success; check and windows-native fail exactly one test,
-  `ac13_cargo_lock_keeps_678_packages` in
-  `crates/core/tests/transport_deps.rs:40`. The failure is pre-existing
-  and not caused by this story: the base commit 876a734 added proptest
-  with nine transitive packages to Cargo.lock (678 to 688) while leaving
-  the assertion at 678, in the same commit that enabled CI on the
-  hardening and worktree branches. This story's commits add and remove
-  zero packages from Cargo.lock (verified against the base commit with
-  git diff), and the story may not edit source files. The fix is one
-  line for whoever owns the test: expect 688 instead of 678 and extend
-  the comment history with the proptest entry. Every other step passed:
-  cargo fmt, clippy with -D warnings, and the full test suite on Ubuntu
-  and Windows.
+- Run 52209000802: windows-cross success; check and windows-native fail
+  exactly one test, the stale `ac13_cargo_lock_keeps_678_packages` count
+  pin in `crates/core/tests/transport_deps.rs`. Pre-existing: the base
+  commit 876a734 added proptest with nine transitive packages (678 to
+  688) while the assertion stayed at 678, and this story's commits add
+  and remove zero packages. Fixed on the base at 5eb8759, merged.
+- Run 52213224011: same single stale failure.
+- Run 52214831709 (after the first merge): windows-cross and
+  windows-native success; check failed only the second stale pin,
+  `ac7_cargo_lock_keeps_its_package_count_and_x11rb_0_13_2` in
+  `crates/ui/tests/s113_sources.rs`. Fixed on the base at ee96432,
+  merged.
+- Run 52216970115 (after the second merge): windows-cross and
+  windows-native success; check failed only the timing test
+  `s148_ac3_a_request_without_an_instance_means_the_current_session`
+  (`wait_for` polls for 5 seconds). Not caused by this story: the same
+  test fails the same way on the base branch without any of these
+  commits, in run 52216219245 on hardening/0.5.2, and it passed on this
+  branch's byte identical daemon code in run 52214831709. Rerun
+  requested.
+- Every other step of every run passed on all three jobs: cargo fmt,
+  clippy with -D warnings, the full test suite on Ubuntu and Windows,
+  the design lint, the release scripts and the Windows cross checks.
