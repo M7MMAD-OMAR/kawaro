@@ -256,9 +256,18 @@ fn same_user(peer: Option<u32>, ours: Option<u32>) -> bool {
     peer.is_some() && peer == ours
 }
 
-/// The user id of the process at the other end of a connected socket.
+/// The user id of the process at the other end of a connected socket:
+/// the socket handed over by accept was created during the peer's
+/// connect, so its owner is the peer. The fd is only looked at through a
+/// borrowed `File` view and never closed here; `None` fails closed.
 fn peer_uid(stream: &UnixStream) -> Option<u32> {
-    stream.peer_cred().ok().map(|cred| cred.uid)
+    use std::os::unix::io::{AsRawFd, FromRawFd};
+    // SAFETY: the fd is owned by `stream`, which outlives this call, and
+    // the view is never dropped as a `File`, so it is never closed.
+    let view = std::mem::ManuallyDrop::new(unsafe {
+        std::fs::File::from_raw_fd(stream.as_raw_fd())
+    });
+    view.metadata().ok().map(|meta| meta.uid())
 }
 
 fn answers_ping(e: &Endpoint) -> bool {

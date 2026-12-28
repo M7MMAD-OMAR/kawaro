@@ -8,7 +8,7 @@ use kawaro_core::queue::Queue;
 use kawaro_core::transport::{Listener, Stream, accept_backoff};
 use kawaro_core::unsupported::{self, Outcome};
 use kawaro_ui::HiveCell;
-use std::io::{self, BufReader, Read, Write};
+use std::io::{self, BufRead, BufReader, Read, Write};
 use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
