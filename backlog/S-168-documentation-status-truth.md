@@ -1,5 +1,5 @@
 # S-168 Documentation status truth
-Status: review
+Status: done
 
 ## Story
 As a maintainer or contributor, I want the repository docs to state the real project status in one place, so that a reader learns the state in one screen and no document contradicts another.

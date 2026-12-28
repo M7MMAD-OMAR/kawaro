@@ -1,6 +1,8 @@
 # S-167: Privacy page, site generator fixes, generated outputs policy, CLI reference
 
-Status: DONE (site tests, deploy check, fresh checkout build and design lint green locally; CI runs listed at the end. The workspace `check` job was red on this branch from the Cargo.lock count pins of the base branch, fixed on hardening/0.5.2 in 5eb8759, ee96432 and b2d263c and merged here; it is not this story's code.)
+Status: done
+
+Note: site tests, deploy check, fresh checkout build and design lint green locally; CI runs listed at the end. The workspace `check` job was red on this branch from the Cargo.lock count pins of the base branch, fixed on hardening/0.5.2 in 5eb8759, ee96432 and b2d263c and merged here; it is not this story's code.
 
 ## Problem
 

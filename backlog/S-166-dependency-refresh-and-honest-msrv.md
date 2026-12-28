@@ -1,6 +1,6 @@
 # S-166 Refresh dependencies within semver and declare an honest MSRV
 
-Status: in review
+Status: done
 
 ## Story
 
