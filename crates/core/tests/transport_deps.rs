@@ -22,7 +22,7 @@ fn lock_entry(lock: &str, name: &str) -> String {
 }
 
 #[test]
-fn ac13_cargo_lock_keeps_678_packages() {
+fn ac13_cargo_lock_keeps_688_packages() {
     // Merge into main (2026-10-23): the portal work on main added ashpd, so
     // the lock holds 672; the Windows stories still add no package. S-053a
     // adds minisign-verify (MIT, no dependencies), so 673. S-085 adds
@@ -35,9 +35,14 @@ fn ac13_cargo_lock_keeps_678_packages() {
     // (MIT) and roxmltree 0.20.0 (MIT OR Apache-2.0) through resvg 0.48.1's
     // text and system-font features. resvg and usvg were already locked
     // through slint, but slint builds them without those features.
+    // 2026-12-28 (hardening for 0.5.2): proptest 1.x (MIT OR Apache-2.0)
+    // enters as a dev dependency of every crate for property based tests.
+    // It is never in a shipped binary. With it come bit-set, bit-vec 0.10.2,
+    // borsh, borsh-derive, fnv, quick-error, rand_xorshift, rusty-fork,
+    // unarray and wait-timeout (all MIT or Apache-2.0), so 688.
     let lock = read("Cargo.lock");
     let n = lock.lines().filter(|l| *l == "[[package]]").count();
-    assert_eq!(n, 678, "no new package may enter Cargo.lock");
+    assert_eq!(n, 688, "no new package may enter Cargo.lock");
 }
 
 #[test]
