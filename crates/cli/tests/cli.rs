@@ -125,7 +125,8 @@ fn convert_quality_must_be_between_1_and_100() {
     let p = png.to_str().unwrap();
     let o = env.run(&["convert", "--to", "webp", "--quality", "0", p]);
     assert!(!o.status.success());
-    assert!(stderr(&o).contains("quality must be between 1 and 100"));
+    // The bounds come from the action definition (S-160).
+    assert!(stderr(&o).contains("below the minimum 1"), "{}", stderr(&o));
     let o = env.run(&["convert", "--to", ".WEBP", "--quality", "50", p]);
     assert!(o.status.success(), "{}", stderr(&o));
     assert!(env.root().join("a.webp").is_file());

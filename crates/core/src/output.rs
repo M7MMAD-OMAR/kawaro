@@ -12,6 +12,15 @@ pub fn final_path(input: &Path, spec: &OutputSpec, out_dir: &Path) -> PathBuf {
     crate::output_impl::final_path(input, spec, out_dir)
 }
 
+/// The file name an output takes next to `input`: the input's stem, the
+/// action's suffix and the extension (the action's, or the input's when
+/// the action keeps it). Pure: no file system access, so the destination
+/// is assumed free. When that name is the input's own, the `(1)` form
+/// comes back, exactly as the queue planning picks (S-160).
+pub fn planned_name(input: &Path, spec: &OutputSpec) -> String {
+    crate::output_impl::planned_name(input, spec)
+}
+
 /// Hidden temporary path next to `final_path`, same extension, unique per call.
 pub fn temp_path(final_path: &Path) -> PathBuf {
     crate::output_impl::temp_path(final_path)

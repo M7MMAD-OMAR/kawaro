@@ -563,23 +563,11 @@ fn check_clears(spec: &OptionsSpec, values: &toml::Table) -> Result<(), PresetEr
     Ok(())
 }
 
-/// Rejects a float that is not finite.
-///
-/// The TOML format allows `nan` and `inf`, and the option validator does
-/// not see them as out of range, so they are refused here.
-fn check_finite(key: &str, value: &toml::Value) -> Result<(), String> {
-    if let toml::Value::Float(n) = value
-        && !n.is_finite()
-    {
-        return Err(format!("the option `{key}` is not a finite number"));
-    }
-    Ok(())
-}
-
 /// Checks the saved values against the current schema of the action.
 ///
-/// The types, the ranges and the enum values are checked by the existing
-/// option resolver, so there is one validator and not two.
+/// The types, the ranges, the steps and the finiteness are checked by the
+/// existing option resolver (S-159), so there is one validator and not
+/// two.
 fn check_values(
     spec: &OptionsSpec,
     action: &ActionDef,
@@ -590,14 +578,13 @@ fn check_values(
             "the preset holds more than {MAX_SAVED_FIELDS} fields"
         ));
     }
-    for (key, value) in values {
-        let Some(field) = spec.fields.iter().find(|f| &f.id == key) else {
+    for key in values.keys() {
+        let Some(field) = spec.fields.iter().find(|f| f.id == key.as_str()) else {
             return Err(format!("the option `{key}` is not a field of the action"));
         };
         if !kind_is_savable(field.kind) {
             return Err(format!("the option `{key}` is free text and is not stored"));
         }
-        check_finite(key, value)?;
     }
     spec.resolve(&action.params, values)
         .map_err(|e| e.to_string())?;

@@ -190,7 +190,8 @@ fn is_px_pair(s: &str) -> bool {
     dim(w) && dim(h)
 }
 
-/// Checks one value against the field's kind, enum values and range.
+/// Checks one value against the field's kind, enum values, range,
+/// finiteness and step.
 fn check_value(f: &Field, v: &toml::Value) -> Result<(), Bad> {
     match f.kind {
         Kind::Int | Kind::Percent | Kind::Px => {
@@ -243,6 +244,20 @@ fn check_value(f: &Field, v: &toml::Value) -> Result<(), Bad> {
             && n > max
         {
             return Err(Bad::Value(format!("{n} is above the maximum {max}")));
+        }
+        // The TOML format allows `nan` and `inf`, and neither compares as
+        // out of range, so a Float field refuses them here.
+        if f.kind == Kind::Float && !n.is_finite() {
+            return Err(Bad::Value(String::from("expected a finite number")));
+        }
+        // The step grid starts at zero; a minimum off the grid does not
+        // move it. The tolerance matches the one the value can carry
+        // through a decimal step such as 0.1.
+        if let Some(step) = f.step.filter(|s| *s > 0.) {
+            let steps = n / step;
+            if (steps - steps.round()).abs() > 1e-7 {
+                return Err(Bad::Value(format!("expected steps of {step}")));
+            }
         }
     }
     Ok(())
