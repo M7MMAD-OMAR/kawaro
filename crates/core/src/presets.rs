@@ -578,8 +578,8 @@ fn check_values(
             "the preset holds more than {MAX_SAVED_FIELDS} fields"
         ));
     }
-    for (key, value) in values {
-        let Some(field) = spec.fields.iter().find(|f| &f.id == key) else {
+    for key in values.keys() {
+        let Some(field) = spec.fields.iter().find(|f| f.id == key.as_str()) else {
             return Err(format!("the option `{key}` is not a field of the action"));
         };
         if !kind_is_savable(field.kind) {
