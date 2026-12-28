@@ -122,8 +122,16 @@ when `zbus::Connection::closed()` (available since 5.18) returns.
   (`wait_for` polls for 5 seconds). Not caused by this story: the same
   test fails the same way on the base branch without any of these
   commits, in run 52216219245 on hardening/0.5.2, and it passed on this
-  branch's byte identical daemon code in run 52214831709. Rerun
-  requested.
+  branch's byte identical daemon code in run 52214831709. It passed on
+  the next run of this branch.
+- Run 52218791330: windows-cross and windows-native success; check
+  failed only the stale S-141 workflow fixture in
+  tests/release/run_all.sh, which expected the ci.yml before the branch
+  and worktree triggers. Fixed on the base (3b22ef3 with the libxkbcommon
+  x11 install at b2d263c), merged.
+- Final run 52220511748
+  (https://github.com/M7MMAD-OMAR/kawaro/actions/runs/52220511748):
+  check success, windows-cross success, windows-native success.
 - Every other step of every run passed on all three jobs: cargo fmt,
   clippy with -D warnings, the full test suite on Ubuntu and Windows,
   the design lint, the release scripts and the Windows cross checks.
