@@ -36,13 +36,20 @@ type Log = (text: string) => void;
 type Target = { what: string; run: (log: Log) => Promise<number> };
 
 // How every command starts: in the repository, without a terminal, with
-// plain cargo output and without desktop notifications.
+// plain cargo output and without desktop notifications. The two report
+// only scenarios of the end to end script count (S-171: S-152 and S-157
+// merged).
 const io = {
   cwd: root,
   stdin: "ignore",
   stdout: "pipe",
   stderr: "pipe",
-  env: { ...process.env, CARGO_TERM_COLOR: "never", KAWARO_NO_NOTIFY: "1" },
+  env: {
+    ...process.env,
+    CARGO_TERM_COLOR: "never",
+    KAWARO_NO_NOTIFY: "1",
+    KAWARO_E2E_STRICT: "1",
+  },
 } as const;
 const decoder = new TextDecoder();
 

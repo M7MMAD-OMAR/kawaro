@@ -3,13 +3,13 @@ Status: in progress
 
 ## The story
 As a maintainer, I want an end to end test that drives the real `kawarod` and
-`kawaro` binaries in CI, so that regressions of the daemon and CLI path are
-caught on every push without a desktop session.
+`kawaro` binaries on the second machine, so that regressions of the daemon
+and CLI path are caught before a push without a desktop session.
 
 ## Problem
 The existing `tests/e2e/run.sh` needs a private KWin compositor and checks
-the hive window path; CI does not run it. Nothing in CI executes the built
-binaries together: the start and ping path, the output naming rule, the job
+the hive window path. Nothing executed the built binaries together: the
+start and ping path, the output naming rule, the job
 results commands, the cancel path, the single instance lock and the user
 actions loader are only covered by unit tests. A black box script that talks
 to the binaries over their socket protocol, with the real image engine and
@@ -17,8 +17,9 @@ the real ffmpeg, catches what unit tests cannot: wrong flags, wrong output
 formats, process leaks, and cross crate wiring.
 
 ## Decision
-One bash script, `tests/e2e/daemon-cli.sh`, run by the CI check job right
-after `cargo build --workspace`:
+One bash script, `tests/e2e/daemon-cli.sh`, run by the `e2e` target of
+`tests/run.ts` right after `cargo build --workspace`, on the second machine
+through `kb -- bun tests/run.ts e2e`:
 `dbus-run-session -- xvfb-run -a tests/e2e/daemon-cli.sh target/debug`.
 Everything under a temporary HOME, config, cache, data, state and runtime
 directory; the portal is kept off the private bus by `tests/no_portal.sh`;
@@ -28,10 +29,9 @@ the next scenario, ends with `E2E: N passed, M failed`, and exits non-zero on
 any failure that counts.
 
 Scenarios 7 and 8 depend on this hardening wave (S-152 caps the request
-line, S-157 loads user actions file by file). They honour
-`KAWARO_E2E_STRICT`: with it set to 1 their failure fails the script;
-without it they only report, so this branch stays green while the fixes are
-still separate. CI runs without the variable for now.
+line, S-157 loads user actions file by file), which has merged. They honour
+`KAWARO_E2E_STRICT`: with it set to 1 their failure fails the script,
+without it they only report. `tests/run.ts` sets it.
 
 ## Scenarios and what each one would catch
 1. Isolation and start: temporary HOME, XDG runtime, config and cache
@@ -66,18 +66,19 @@ still separate. CI runs without the variable for now.
    reporting `already running`, exactly one kawarod process remains and
    ping answers. Catches: a single instance lock that corrupts the socket
    or runs two services.
-7. Rogue client (report only until S-152 merges): a python snippet sends a
+7. Rogue client (S-152): a python snippet sends a
    2 MiB line without a newline to the daemon socket; the next
    `kawaro ping` must still answer. Catches: a request line that takes the
    daemon down.
-8. Broken user action (report only until S-157 merges): one broken TOML and
+8. Broken user action (S-157): one broken TOML and
    one valid custom action TOML in the user actions directory; `kawaro
    actions` must list both the valid `e2e.custom` and the built-ins.
    Catches: one broken user file hiding every user action.
 
 ## Acceptance criteria
-- AC1: CI runs the script on every push to this branch, after
-  `cargo build --workspace`, in the check job.
+- AC1: the `e2e` target of `tests/run.ts` runs the script after
+  `cargo build --workspace`, on the second machine through
+  `kb -- bun tests/run.ts e2e`.
 - AC2: every scenario prints PASS or FAIL with the values compared.
 - AC3: the last line is `E2E: N passed, M failed`; the exit code is non-zero
   when a counted failure exists.
@@ -88,12 +89,11 @@ still separate. CI runs without the variable for now.
 ## Test cases
 | criterion | test | type |
 | --- | --- | --- |
-| AC1 to AC5 | tests/e2e/daemon-cli.sh, the CI check job | end to end |
+| AC1 to AC5 | tests/e2e/daemon-cli.sh, the `e2e` target of tests/run.ts | end to end |
 
 ## Out of scope
 - The hive window path: `tests/e2e/run.sh` covers it with a private KWin.
 - Windows and macOS runs.
-- A strict CI run of scenarios 7 and 8 before S-152 and S-157 merge.
 
 ## Review log
 - First run of the script:

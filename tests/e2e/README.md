@@ -17,11 +17,12 @@ ffmpeg. It proves:
 6. a second `kawarod` exits reporting that a service already runs and the
    first one keeps serving,
 7. a 2 MiB request line without a newline does not take the daemon down
-   (report only until S-152 merges),
+   (S-152),
 8. a broken user action TOML does not hide a valid user action from
-   `kawaro actions` (report only until S-157 merges).
+   `kawaro actions` (S-157).
 
-Scenarios 7 and 8 only fail the script when `KAWARO_E2E_STRICT=1`.
+Scenarios 7 and 8 only fail the script when `KAWARO_E2E_STRICT=1`, which
+`tests/run.ts` sets.
 
 ## Running it by hand
 
@@ -31,8 +32,8 @@ dbus-run-session -- xvfb-run -a tests/e2e/daemon-cli.sh target/debug
 ```
 
 The one argument is the directory that holds `kawaro` and `kawarod`
-(`target/release` also works). CI runs the same command in the check job
-after `cargo build --workspace`.
+(`target/release` also works). The `e2e` target of `tests/run.ts` runs the
+same command on the second machine (`kb -- bun tests/run.ts e2e`).
 
 ## Isolation
 
