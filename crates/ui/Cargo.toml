@@ -4,6 +4,8 @@ description = "Kawaro interface: the hive and the settings window (Slint)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
 
 [dependencies]
 kawaro-core.workspace = true
