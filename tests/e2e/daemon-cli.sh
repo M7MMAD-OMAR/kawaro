@@ -161,8 +161,9 @@ dir_intact() {
   added="$(comm -13 <(printf '%s\n' "$before_paths") <(printf '%s\n' "$after_paths"))"
   changed="$(comm -23 <(printf '%s\n' "$before") <(printf '%s\n' "$after"))"
   INTACT_CHANGED="$changed"
-  INTACT_ADDED="$(printf '%s\n' "$added" | sort)"
-  INTACT_EXPECTED="$(printf '%s\n' "$expected" | sort)"
+  # The sed drops the phantom empty entry a trailing newline would add.
+  INTACT_ADDED="$(printf '%s\n' "$added" | sed '/^$/d' | sort)"
+  INTACT_EXPECTED="$(printf '%s\n' "$expected" | sed '/^$/d' | sort)"
 }
 
 check_intact() {
@@ -214,6 +215,10 @@ s1_start() {
     echo "INFO: first successful ping after ${ms} ms"
   else
     ms=none
+    # Name the cause at the point of failure: the step log shows why the
+    # daemon never answered (a panic at UI init, for one).
+    echo "INFO: no first ping within the bound; kawarod log tail:"
+    tail -n 15 "$DAEMON_LOG" 2>/dev/null || true
   fi
   check "scenario 1: kawarod answers kawaro ping within 10 s (first ping: ${ms} ms, daemon pid $DAEMON_PID)" \
     '[ "$up" = 1 ]'

@@ -96,7 +96,23 @@ still separate. CI runs without the variable for now.
 - A strict CI run of scenarios 7 and 8 before S-152 and S-157 merge.
 
 ## Review log
-- CI runs: first run of the script on the current binaries
-  https://github.com/M7MMAD-OMAR/kawaro/actions/runs/52211650711 (verdicts
-  recorded below once read). Final green run of this story: pending.
-- Verdict on the current binaries (first run): pending.
+- First run of the script:
+  https://github.com/M7MMAD-OMAR/kawaro/actions/runs/52216366443 (check job,
+  "Daemon and CLI end to end" step). Findings on the current binaries:
+  - The daemon never started on the runner: `kawarod` panics at UI init with
+    `Library libxkbcommon-x11.so could not be loaded` (xkbcommon-dl). The
+    runner has no `libxkbcommon-x11-0`, which the CI apt step does not
+    install. This is an environment and provisioning gap, not one of
+    S-152 to S-166: the fix is `libxkbcommon-x11-0` in the check job's
+    "System packages" step.
+  - With the daemon down, `kawaro run` falls back to in-process conversion,
+    so scenario 2's conversions passed through the local path and still
+    proved the real engines, and scenario 3 passed fully.
+  - Scenario 8 gave the S-157 red evidence exactly: one broken user TOML
+    produced one `ignoring user actions` warning, the valid `e2e.custom`
+    was not listed, the built-ins were. Report only, fixed by S-157.
+  - Scenario 2's directory integrity check had a script bug (a phantom
+    empty expected entry from a trailing newline), fixed in the same wave.
+  - Scenarios 4, 5, 6, 7 could not exercise the daemon path for the same
+    missing library; their verdicts are pending the provisioning fix.
+- Final green run of this story: pending.
