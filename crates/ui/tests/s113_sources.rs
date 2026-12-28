@@ -15,9 +15,10 @@ fn read(rel: &str) -> String {
 /// `[[package]]` entries of Cargo.lock before S-113 (x11rb is already in
 /// the tree through winit, so the count must not move for S-113). The
 /// unreleased 2026-11-04 block adds kawaro-mcp and, through the S-118
-/// preview worker, jpeg-decoder, fontconfig-parser and roxmltree, so the
-/// current count is 678.
-const PACKAGES_BEFORE: usize = 678;
+/// preview worker, jpeg-decoder, fontconfig-parser and roxmltree, so 678.
+/// On 2026-12-28 the proptest dev dependency of every crate adds ten test
+/// only packages (recorded in docs/engines.md), so the current count is 688.
+const PACKAGES_BEFORE: usize = 688;
 
 #[test]
 fn ac7_x11rb_is_a_plain_linux_only_direct_dependency_of_ui() {
