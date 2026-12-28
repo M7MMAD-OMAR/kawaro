@@ -72,7 +72,8 @@ fn a_run_obtains_the_encoder_list_before_it_converts() {
     let log = std::fs::read_to_string(&log).unwrap();
     assert!(log.contains("ffmpeg -version"), "{log}");
     assert!(log.contains("ffprobe -version"), "{log}");
-    assert!(log.contains("ffmpeg -encoders"), "{log}");
+    // The fake logs the real argv: the encoders call is `-hide_banner -encoders`.
+    assert!(log.contains("-encoders"), "{log}");
     let lines: Vec<&str> = log.lines().collect();
     let encoders = lines
         .iter()
@@ -80,7 +81,7 @@ fn a_run_obtains_the_encoder_list_before_it_converts() {
         .expect("the encoder child ran");
     let conversion = lines
         .iter()
-        .position(|l| l.contains("-hide_banner"))
+        .position(|l| l.contains("-nostdin"))
         .expect("the conversion child ran");
     assert!(
         encoders < conversion,

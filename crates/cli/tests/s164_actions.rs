@@ -88,8 +88,9 @@ fn the_listing_lists_video_actions_and_never_probes() {
     let o = env.out(&["actions", clip.to_str().unwrap()]);
     assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
     let out = String::from_utf8_lossy(&o.stdout);
+    // mp4 to mp4 is not offered, so the same input lists other targets.
     assert!(out.contains("video.to-gif"), "{out}");
-    assert!(out.contains("video.to-mp4"), "{out}");
+    assert!(out.contains("video.to-mkv"), "{out}");
     assert!(out.contains("video.compress"), "{out}");
     assert!(
         !env.log.exists(),
@@ -140,5 +141,6 @@ fn a_real_conversion_still_probes_the_encoders() {
     let log = std::fs::read_to_string(&env.log).unwrap();
     assert!(log.contains("ffmpeg -version"), "{log}");
     assert!(log.contains("ffprobe -version"), "{log}");
-    assert!(log.contains("ffmpeg -encoders"), "{log}");
+    // The fake logs the real argv: the encoders call is `-hide_banner -encoders`.
+    assert!(log.contains("-encoders"), "{log}");
 }
