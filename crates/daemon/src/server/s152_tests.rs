@@ -271,7 +271,9 @@ fn arb_request() -> impl proptest::strategy::Strategy<Value = Vec<u8>> {
         }),
         Just(vec![0xff, 0xfe, 0x80, b'\n']),
         Just(vec![b'x'; 1024 * 1024 + 2]),
-        Just(br#"{"cmd":"ping"}"#.to_vec()),
+        // The one real request ends its line, as every client does; a line
+        // without its end is waited for until the read timeout.
+        Just(br#"{"cmd":"ping"}\n"#.to_vec()),
     ]
 }
 
