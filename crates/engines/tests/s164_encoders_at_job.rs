@@ -40,7 +40,7 @@ fn fake_ffmpeg(dir: &Path, log: &Path) -> PathBuf {
         dir,
         "ffmpeg",
         &format!(
-            "printf '%s %s\\n' \"${{0##*/}}\" \"$*\" >> '{}'\nif [ \"$1\" = -version ]; then echo ffmpeg-version; exit 0; fi\ncase \"$*\" in *-encoders*) printf ' V....D libx264\\n'; exit 0;; esac\nexit 1\n",
+            "printf '%s %s\\n' \"${{0##*/}}\" \"$*\" >> '{}'\nif [ \"$1\" = -version ]; then echo ffmpeg-version; exit 0; fi\ncase \"$*\" in *-encoders*) printf 'Encoders:\\n ------\\n V....D libx264\\n'; exit 0;; esac\nexit 1\n",
             log.display()
         ),
     )
