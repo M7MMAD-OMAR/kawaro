@@ -153,7 +153,7 @@ fn an_invalid_action_is_reported_with_its_file() {
 
 proptest::proptest! {
     #[test]
-    fn arbitrary_bytes_in_one_file_never_stop_the_others(bytes in proptest::prop::collection::vec(proptest::prelude::any::<u8>(), 0..200)) {
+    fn arbitrary_bytes_in_one_file_never_stop_the_others(bytes in proptest::collection::vec(proptest::prelude::any::<u8>(), 0..200)) {
         let dir = tempfile::tempdir().unwrap();
         written(dir.path(), "a.toml", action("fx.a").as_bytes());
         written(dir.path(), "b.toml", &bytes);
