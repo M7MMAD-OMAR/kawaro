@@ -1,0 +1,39 @@
+# S-168 Documentation status truth
+Status: review
+
+## Story
+As a maintainer or contributor, I want the repository docs to state the real project status in one place, so that a reader learns the state in one screen and no document contradicts another.
+
+## Problem
+The status facts were spread and stale: PLAN.md opened with a long superseded HTTP 429 interruption, called 0.5.1 "only a candidate" on one line and the current release on another, held three different "next free story" numbers (S-152, S-149, S-150), a story table split in two without its second header, no 0.5.1 release row, and a blocked table row for S-072 that the story file marks done. CLAUDE.md dated its status 2026-11-05 while holding 2026-11-22 content, still said the public release was 0.5.0, called S-016 "glass hive" (that is S-017; S-016 is signed repositories), claimed the website counts visits in aggregate (the tracker was removed in 6217158), named a Pi/MiniMax-M3.1-Flash "selected implementation agent", and its layout block omitted crates/mcp, packaging/, installer/windows/, scripts/ and vendor/ while calling tracked spikes/ untracked. The READMEs said 0.5.1 was current in one section and that public packages remain 0.5.0 in another, and presented WinGet as merely waiting for a moderator when the pull request has carried Needs-Attention since 2026-12-13 with concrete asks (public privacy policy URL and manifest PrivacyUrl, S-167). distribution-status.md said "Last checked: 2026-10-31" above rows updated for 0.5.1. SECURITY.md said the Windows build "is not released yet" although 0.5.1 ships a Windows MSI. Thunar is supported (integrations/linux/thunar, scripts/install.sh) but no user document named it, and docs/ had no index.
+
+## Decision
+- One source of truth: docs/PLAN.md opens with a short "Current state (checked by hand)" block (release, branch and pull request, next free story S-172, open risks, blocked on the owner); everything below is dated history. CLAUDE.md keeps the permanent rules plus a five line Status (2026-12-28) pointing at PLAN.md, and its "Active programme" section now describes the 0.5.2 hardening (hardening/0.5.2, draft PR #13, stories S-152 to S-171). Implementation runs through the agent chain alone; agent selection sentences are gone.
+- The READMEs state the true distribution: 0.5.1 published, apt and Scoop serving it, WinGet Needs-Attention with what unblocks it. Validation hedging paragraphs moved to PLAN.md and the release notes. docs/distribution.md, docs/distribution.ar.md and docs/distribution-status.md carry the same WinGet state and today's checked date.
+- SECURITY.ar.md added beside SECURITY.md, both starting with the language switch line, same content in both.
+- Thunar named in the READMEs, the install pages and the troubleshooting pages of docs/guide, in both languages (packages cover Dolphin, Nautilus and Nemo; a package never edits Thunar's menu, scripts/install.sh does).
+- docs/README.md indexes the docs by audience (user, contributor, maintainer), linking only existing files, with the CLI page linked ahead of its branch.
+- tests/docs/test_status_sync.sh locks the agreement: the Cargo version equals the current release in README.md, README.ar.md and the PLAN.md Current state block; "next free story" is one number in PLAN.md and CLAUDE.md, greater than the highest S-NNN in backlog/ (a written number ahead of the local directory stays valid while stories merge); and the phrases "HTTP 429", "only a candidate" and "public packages remain 0.5.0" never come back.
+
+## Contradictions corrected
+- PLAN.md: the HTTP 429 interruption deleted; "0.5.1 only a candidate" replaced by the 2026-11-22 release; the three "next free story" numbers collapsed to one (S-172, in Current state); the split story table repaired into one table, rows 1 to 10; the 0.5.1 row added to the release table; the S-072 blocked row removed (story done); the WinGet blocked row updated; "S-016 and S-017 (glass hive)" split correctly (S-017 glass hive parts d and e; S-016 COPR half blocked on a Fedora account); agent selection sentences deleted; the consolidation paragraph no longer claims the public release stays 0.5.0.
+- CLAUDE.md: status heading now 2026-12-28; consolidation and candidate-history paragraphs removed (history lives in PLAN.md); the website line now says no analytics script; the layout block lists crates/mcp, installer/windows/, packaging/, scripts/, vendor/ and tracked spikes/; S-016/S-017 named correctly; one "Next free story: S-172"; 165 lines total.
+- README.md and README.ar.md: "public packages remain 0.5.0" replaced by the published 0.5.1 state; WinGet reads Needs-Attention with the unblock path; the platform table packages row now matches the verified state (hashes checked, RPM used on Fedora, apt and Scoop serving 0.5.1); the S-138/timing and doctor --repair hedging paragraphs became pointers.
+- docs/distribution-status.md: "Last checked: 2026-12-28", checked by hand by a maintainer, WinGet Needs-Attention and its next steps.
+- docs/distribution.md and distribution.ar.md: the two "waits for a volunteer moderator" claims updated to Needs-Attention (the required "Not usable yet" phrases kept).
+- SECURITY.md and SECURITY.ar.md: "the Windows build is not released yet" replaced by shipped and VM checked, live checks still open.
+- Kept as is: PLAN.md's dated 2026-11-15 programme limits (true for their date, now under a dated heading) and the pre-existing docs.sh failures on the Hyprland Alt bind lines and a /home/ path outside my files.
+
+## Test cases
+| Criterion | Test | Type (unit/integration/ui/snapshot/perf) |
+| --- | --- | --- |
+| Version and story agreement | tests/docs/test_status_sync.sh | static |
+| READMEs keep passing their readers | tests/docs/test_launch_assets.sh, tests/release/s112_install_commands.sh | static |
+| No banned dashes | grep -P over touched files, scripts/design-lint.sh scope | static |
+
+## Out of scope
+- CHANGELOG.md (not owned by this story; the line is handed to the maintainer), site/**, .github/**, and the CI wiring of the new test (the CI story owns the check job).
+- The story range S-172 and beyond: the number is reserved here, not written.
+
+## Review log
+- 2026-12-28: verified today's facts with gh (read only): winget-pkgs#462805 open with Needs-Attention among its labels; issue #8 closed; PR #13 open as draft titled "0.5.2 hardening: ...". Local runs green: test_launch_assets.sh (0 failures), s112_install_commands.sh, test_status_sync.sh, shellcheck clean. Branch CI: run [52211644225](https://github.com/M7MMAD-OMAR/kawaro/actions/runs/52211644225). The `check` job stops at `ac13_cargo_lock_keeps_678_packages` (Cargo.lock holds 688 packages, the test pins 678): the same test fails on the base branch hardening/0.5.2 (run 52201183353) before this story's commits, and the two `run_all.sh` workflow-fixture failures come from the base commit 876a734 branch filters against the stale s141 fixture. None of them reads a file this story touches; the doc steps of `check` (run_all.sh, test_launch_assets.sh) pass locally on this tree, and the Cargo.lock count belongs to the dependency refresh story.
