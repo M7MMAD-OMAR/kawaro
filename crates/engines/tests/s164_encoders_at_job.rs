@@ -10,6 +10,7 @@
 
 #![cfg(unix)]
 
+use kawaro_core::Engine;
 use kawaro_core::engine::{CancelToken, EngineError, Task};
 use kawaro_engines::ffmpeg::{FfmpegEngine, parse_encoders};
 use std::collections::HashSet;
