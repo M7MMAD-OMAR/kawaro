@@ -1,5 +1,5 @@
 # S-153 socket permissions and the stale socket race
-Status: in review
+Status: done
 
 ## Story
 As the owner of a single user machine, I want the daemon socket to be mine alone and only one daemon to ever own the endpoint, so that no other local user can reach the service and no restart can leave two live daemons.
@@ -29,8 +29,11 @@ As the owner of a single user machine, I want the daemon socket to be mine alone
 std has no umask function, so the mode tests run under the runner's ambient umask (022 on the CI images): a bind that only followed the umask leaves 0644, never 0600, and the fix sets the mode explicitly, which holds under any umask. The claim is removed by `Listener::cleanup`, so `Cleanup` in transport.rs now carries the file list and the Windows constructor passes an empty list; that one line is the only Windows change.
 
 ## Runs
-- Red (tests only, unfixed code): recorded below.
-- Green (tests + fix): recorded below.
+- Red (tests only, unfixed code, commit 5c0ce23): https://github.com/M7MMAD-OMAR/kawaro/actions/runs/52217006187 : check failed with exactly the three s153 tests failing (the two unit tests of the pure uid decision compile only with the fix, so they are red by construction and cannot fail at runtime on the unfixed code), windows-cross and windows-native succeeded.
+- Green (pc2 through kb, wt/ipc, run kbuild 1228-222550-807160,
+  2026-12-28, no CI any more, ADR 0019): `cargo test -p kawaro-core
+  --lib s153`: 5 passed, 0 failed; `cargo test -p kawaro-core --test
+  s153_socket_permissions`: 3 passed, 0 failed.
 
 ## Out of scope
 - Windows named pipe permissions: S-040b already scopes the DACL to the user SID; nothing changes there.

@@ -1,5 +1,5 @@
 # S-152 IPC request limits
-Status: in review
+Status: done
 
 ## Story
 As the owner of a machine running the Kawaro daemon, I want the IPC request path bounded, so that no client can grow the daemon's memory without limit, exhaust it with threads, or hold a handler forever.
@@ -32,8 +32,17 @@ As the owner of a machine running the Kawaro daemon, I want the IPC request path
 All in crates/daemon/src/server/s152_tests.rs, a new module behind `#[cfg(test)]`, because the daemon has no library target and integration tests cannot reach `serve`. They drive the real accept loop, not a helper.
 
 ## Runs
-- Red (tests only, unfixed code): https://github.com/M7MMAD-OMAR/kawaro/actions/runs/52213509444
-- Green (tests + fix): recorded below.
+- Red (tests only, unfixed code, commit 010192b): https://github.com/M7MMAD-OMAR/kawaro/actions/runs/52215765409 : check failed with exactly the five s152 tests failing (280 passed, 5 failed), windows-cross and windows-native succeeded.
+- Green (pc2 through kb, commit c1625da on wt/ipc, run
+  kbuild 1228-231435-1358864, 2026-12-28, no CI any more, ADR 0019):
+  `cargo test -p kawaro-daemon --bin kawarod s152`: 6 passed, 0 failed.
+  The first pc2 run (kbuild 1228-223754-946238) failed 2 of 6 and showed
+  a real gap: the daemon closed the socket while the client was still
+  writing the oversized line, the close was reset and the client lost the
+  refusal. The daemon now reads the rest of a refused line away for a
+  short while after the reply (commit c20b811). The property test also
+  lost a request without a line end, which by design waits for the read
+  timeout; its real request ends its line now (commit c1625da).
 
 ## Out of scope
 - Windows named pipe limits: the pipe already bounds instances and the client-side timeouts; the request-line cap and the read timeout ride the same shared `handle` path on both platforms.
