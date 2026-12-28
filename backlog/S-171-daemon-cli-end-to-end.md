@@ -1,0 +1,102 @@
+# S-171 daemon and CLI end to end (black box)
+Status: in progress
+
+## The story
+As a maintainer, I want an end to end test that drives the real `kawarod` and
+`kawaro` binaries in CI, so that regressions of the daemon and CLI path are
+caught on every push without a desktop session.
+
+## Problem
+The existing `tests/e2e/run.sh` needs a private KWin compositor and checks
+the hive window path; CI does not run it. Nothing in CI executes the built
+binaries together: the start and ping path, the output naming rule, the job
+results commands, the cancel path, the single instance lock and the user
+actions loader are only covered by unit tests. A black box script that talks
+to the binaries over their socket protocol, with the real image engine and
+the real ffmpeg, catches what unit tests cannot: wrong flags, wrong output
+formats, process leaks, and cross crate wiring.
+
+## Decision
+One bash script, `tests/e2e/daemon-cli.sh`, run by the CI check job right
+after `cargo build --workspace`:
+`dbus-run-session -- xvfb-run -a tests/e2e/daemon-cli.sh target/debug`.
+Everything under a temporary HOME, config, cache, data, state and runtime
+directory; the portal is kept off the private bus by `tests/no_portal.sh`;
+notifications are off; the update poll is off. The script prints PASS or FAIL
+with the values compared for every assertion, cleans up its processes before
+the next scenario, ends with `E2E: N passed, M failed`, and exits non-zero on
+any failure that counts.
+
+Scenarios 7 and 8 depend on this hardening wave (S-152 caps the request
+line, S-157 loads user actions file by file). They honour
+`KAWARO_E2E_STRICT`: with it set to 1 their failure fails the script;
+without it they only report, so this branch stays green while the fixes are
+still separate. CI runs without the variable for now.
+
+## Scenarios and what each one would catch
+1. Isolation and start: temporary HOME, XDG runtime, config and cache
+   directories; `kawarod` started with them; `kawaro ping` polled every
+   100 ms up to 10 s; the milliseconds to the first ping are printed.
+   Catches: a daemon that needs a real HOME or session, a startup hang, a
+   socket path regression.
+2. Adversarial names: `a?b.png`, `a#b.png`, `--dash.png`, a leading space,
+   an Arabic name, a 200 character name, `semi;colon.png`, a literal
+   `$HOME.png`, each converted to WebP beside the input, plus a generated
+   `clip?final.mp4` converted to WebM. Asserts for each: the output exists
+   under the expected name, the SHA-256 of the input is unchanged, and a
+   full directory snapshot shows nothing else added or modified.
+   Catches: shell or path quoting bugs, output naming bugs, temp file
+   leaks, original file mutation.
+3. Never overwrite: `never.webp` created with sentinel bytes before the
+   conversion; the result must land on `never (1).webp` (the collision rule
+   of `crates/core/src/output.rs`) and the sentinel must stay byte
+   identical. Catches: an overwrite of a user file.
+4. Batch and results: two good PNGs plus 4 KiB of random bytes named
+   `broken.png`; `run --wait` exits non-zero and names the failed file;
+   `kawaro jobs` shows the row with 2 succeeded and 1 failed;
+   `kawaro results` shows the per unit outcomes and a reason.
+   Catches: a job that reports batch success when a unit failed, broken
+   results commands.
+5. Cancel: a 60 s 640x360 testsrc fixture encodes to WebM (VP9, long
+   enough); the job is submitted, the encode child is seen through the
+   unique output name marker, `kawaro cancel` is accepted, the job must end
+   as cancelled within 45 s and no child carrying the marker may survive.
+   Catches: a cancel that leaves an ffmpeg process encoding.
+6. Two daemons: the daemon restarts cleanly, a second `kawarod` exits
+   reporting `already running`, exactly one kawarod process remains and
+   ping answers. Catches: a single instance lock that corrupts the socket
+   or runs two services.
+7. Rogue client (report only until S-152 merges): a python snippet sends a
+   2 MiB line without a newline to the daemon socket; the next
+   `kawaro ping` must still answer. Catches: a request line that takes the
+   daemon down.
+8. Broken user action (report only until S-157 merges): one broken TOML and
+   one valid custom action TOML in the user actions directory; `kawaro
+   actions` must list both the valid `e2e.custom` and the built-ins.
+   Catches: one broken user file hiding every user action.
+
+## Acceptance criteria
+- AC1: CI runs the script on every push to this branch, after
+  `cargo build --workspace`, in the check job.
+- AC2: every scenario prints PASS or FAIL with the values compared.
+- AC3: the last line is `E2E: N passed, M failed`; the exit code is non-zero
+  when a counted failure exists.
+- AC4: the script is shellcheck clean and never touches the real HOME, the
+  live session or the user configuration.
+- AC5: scenarios 7 and 8 fail the script only with `KAWARO_E2E_STRICT=1`.
+
+## Test cases
+| criterion | test | type |
+| --- | --- | --- |
+| AC1 to AC5 | tests/e2e/daemon-cli.sh, the CI check job | end to end |
+
+## Out of scope
+- The hive window path: `tests/e2e/run.sh` covers it with a private KWin.
+- Windows and macOS runs.
+- A strict CI run of scenarios 7 and 8 before S-152 and S-157 merge.
+
+## Review log
+- CI runs: first run of the script on the current binaries
+  https://github.com/M7MMAD-OMAR/kawaro/actions/runs/52211650711 (verdicts
+  recorded below once read). Final green run of this story: pending.
+- Verdict on the current binaries (first run): pending.
