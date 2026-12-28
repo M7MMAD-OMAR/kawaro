@@ -66,8 +66,9 @@
 #     "Run anyway"; SmartScreen is named only in the linked guide
 #     (windows-smartscreen.md in English, windows-smartscreen.ar.md in Arabic).
 #     The note never says "signed", never says the warning is gone and never
-#     says to disable SmartScreen. The pages are the committed build output:
-#     a build.py change that was not rebuilt is a failure here on purpose.
+#     says to disable SmartScreen. The pages are the built output (S-167: the
+#     outputs are not committed, so this script builds them when absent): a
+#     build.py change that was not rebuilt is a failure here on purpose.
 #   - AC7: exactly one CHANGELOG.md line for S-083, the [S-083] link form,
 #     an English part and an Arabic part in guillemets, no long dash.
 #   - Superseded S-055/S-053c assertions (D-items): the windows job now has
@@ -78,6 +79,10 @@
 set -u
 # shellcheck source-path=SCRIPTDIR
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+# The generated pages are not committed (S-167): build them when absent.
+if [ ! -s "$REPO_ROOT/site/index.html" ]; then
+  (cd "$REPO_ROOT" && python3 scripts/tokens-to-css.py && python3 site/build.py)
+fi
 WF="$REPO_ROOT/.github/workflows/packages.yml"
 SIGN="$REPO_ROOT/scripts/windows/sign-local.sh"
 EN_GUIDE="$REPO_ROOT/docs/windows-smartscreen.md"
@@ -283,7 +288,7 @@ done
 # ---------------------------------------------------------------- AC5
 for page in "$REPO_ROOT/site/index.html" "$REPO_ROOT/site/en/index.html"; do
   n="${page#"$REPO_ROOT"/}"
-  check "AC5 $n exists (committed build output)" test -s "$page"
+  check "AC5 $n exists (built output)" test -s "$page"
   [ -s "$page" ] || continue
   note="$(perl -ne 'print "$1\n" if /(<p class="download-note">.*?<\/p>)/' "$page" | head -1)"
   check "AC5 $n has the download note" test -n "$note"

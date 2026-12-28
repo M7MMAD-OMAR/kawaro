@@ -10,7 +10,7 @@
 
 ## لينكس (64 بت)
 
-نزّل DEB لأوبونتو وديبيان، أو RPM لفيدورا. يحتاج Nautilus إلى حزمة `nautilus-python`.
+نزّل DEB لأوبونتو وديبيان، أو RPM لفيدورا. تضيف الحزمة كوارو إلى قائمة النقر اليمين في Dolphin وNautilus وNemo؛ ومن يستخدم Thunar يحصل عليها عبر `./scripts/install.sh`، لأن الحزمة لا تعدّل ملف قائمة Thunar أبداً. ويحتاج Nautilus إلى حزمة `nautilus-python`.
 
 ## التحقق
 

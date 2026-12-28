@@ -27,7 +27,7 @@ Replace `X.Y.Z` with the version. A channel that is not set up yet cannot be use
 | Windows direct download | Download `kawaro-X.Y.Z-windows-x64.msi` from the [releases page](https://github.com/M7MMAD-OMAR/kawaro/releases/latest) and double click it | Available. Test signed, so SmartScreen warns ([details](windows-smartscreen.md)) |
 | Linux direct download, Fedora | `sudo dnf install ./kawaro-*.x86_64.rpm` | Available |
 | Linux direct download, Ubuntu and Debian | `sudo apt install ./kawaro_*_amd64.deb` | Available |
-| WinGet | `winget install Sbarah.Kawaro` | Not usable yet. [winget-pkgs#462805](https://github.com/microsoft/winget-pkgs/pull/462805) passed all automated checks and waits for a volunteer moderator since 2026-10-27. The channel job stays off until the package exists |
+| WinGet | `winget install Sbarah.Kawaro` | Not usable yet. [winget-pkgs#462805](https://github.com/microsoft/winget-pkgs/pull/462805) is labeled Needs-Attention since 2026-12-13: the moderator asks for a public privacy policy URL and a manifest PrivacyUrl (S-167, in progress). The channel job stays off until the package exists |
 | Scoop | `scoop bucket add kawaro https://github.com/M7MMAD-OMAR/scoop-kawaro` then `scoop install kawaro/kawaro` | Live since 0.4.3. Installs the portable ZIP, so there is no Explorer menu entry |
 | Fedora COPR | `sudo dnf copr enable ACCOUNT/kawaro` then `sudo dnf install kawaro` (`ACCOUNT` is the COPR account, not created yet) | Not usable yet. Waits for a COPR account (platform limit, section 6) |
 | Arch AUR | `yay -S kawaro-bin` | Not usable yet. Waits for an AUR account (platform limit, section 6) |
@@ -85,7 +85,7 @@ Everything the pipeline can do without a person is done. Three items remain, and
 
 - **AUR.** An AUR account has to be created by a person, because its sign up uses a CAPTCHA. Once it exists, paste the public key of the pair generated for this project into the account and run `gh variable set AUR_ENABLED --body true`. The key, the verified host keys and the package files are ready ([aur.md](distribution-channels/aur.md)).
 - **COPR.** A COPR account needs a Fedora Account System login that a person has to create. Once it exists, store the API config with `gh secret set COPR_CONFIG --env copr-publishing < copr-config-file` and set `COPR_PROJECT` with `gh variable set COPR_PROJECT --body ACCOUNT/kawaro` ([copr.md](distribution-channels/copr.md)).
-- **WinGet.** The first manifest pull request ([winget-pkgs#462805](https://github.com/microsoft/winget-pkgs/pull/462805)) waits for a Microsoft moderator. The channel stays off until it is merged.
+- **WinGet.** The manifest pull request ([winget-pkgs#462805](https://github.com/microsoft/winget-pkgs/pull/462805)) carries Needs-Attention since 2026-12-13: a public privacy policy URL and a manifest PrivacyUrl are asked (S-167). The channel stays off until it is merged.
 
 Flathub is a NO-GO for now ([assessment](distribution-channels/flathub.md)). Chocolatey and Homebrew are planned and follow the same recipe as Scoop. Rotating an expiring token or config is routine; rotating the apt signing key means a new committed public key and a new keyring file for users.
 
