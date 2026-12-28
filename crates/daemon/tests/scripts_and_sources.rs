@@ -239,3 +239,87 @@ fn ac4_the_by_design_skip_of_the_office_tests_is_printed() {
         "the office tests must print a skipping line when LibreOffice is absent"
     );
 }
+
+// ------------------------------------------------------- no CI (S-170, ADR 0019)
+
+#[test]
+fn s170_no_continuous_integration_remains_in_the_tree() {
+    for gone in [
+        ".github/workflows",
+        ".github/dependabot.yml",
+        "scripts/ci-status.sh",
+        "scripts/ci",
+        "tests/fixtures/ci",
+    ] {
+        assert!(!root().join(gone).exists(), "{gone} must stay deleted");
+    }
+    let runner = read("tests/run.ts");
+    for target in [
+        "fmt", "clippy", "test", "lint", "site", "release", "e2e", "rig", "changed",
+    ] {
+        assert!(
+            runner.contains(&format!("{target}: {{")),
+            "target {target} missing"
+        );
+    }
+    assert!(runner.contains("const all = ["), "the all list is missing");
+    assert!(
+        root()
+            .join("docs/adr/0019-no-continuous-integration.md")
+            .exists(),
+        "ADR 0019 must stay"
+    );
+}
+
+#[test]
+fn s170_the_runner_lists_its_targets_and_refuses_an_unknown_one() {
+    let bun = Command::new("bun").arg("--version").output();
+    let Ok(version) = &bun else {
+        println!("bun not installed, skipping");
+        return;
+    };
+    assert!(version.status.success(), "bun not installed, skipping");
+
+    let list = Command::new("bun")
+        .arg("tests/run.ts")
+        .arg("list")
+        .current_dir(root())
+        .output()
+        .unwrap();
+    let (out, err) = out_text(&list);
+    assert!(list.status.success(), "{err}");
+    for target in [
+        "fmt", "clippy", "test", "lint", "site", "release", "e2e", "rig", "changed",
+    ] {
+        assert!(
+            out.lines().any(|l| l.starts_with(&format!("{target} "))),
+            "{target} not listed:\n{out}"
+        );
+    }
+
+    let unknown = Command::new("bun")
+        .arg("tests/run.ts")
+        .arg("frobnicate")
+        .current_dir(root())
+        .output()
+        .unwrap();
+    assert_eq!(
+        unknown.status.code(),
+        Some(2),
+        "an unknown target is refused"
+    );
+
+    let dry = Command::new("bun")
+        .arg("tests/run.ts")
+        .arg("all")
+        .arg("--dry-run")
+        .current_dir(root())
+        .output()
+        .unwrap();
+    let (_, err) = out_text(&dry);
+    assert!(dry.status.success(), "{err}");
+    assert!(
+        !root().join("tests/out").exists(),
+        "a dry run writes nothing"
+    );
+}
