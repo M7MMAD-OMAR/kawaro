@@ -2,7 +2,7 @@
 
 # macOS gap: what fails on `aarch64-apple-darwin`
 
-Measured by the `macOS` workflow (`.github/workflows/macos.yml`, ADR 0009, story S-069) on `macos-14`, Rust stable, at the 0.4.0-beta.1 sources. Runs: https://github.com/M7MMAD-OMAR/kawaro/actions/runs/40244771468 and https://github.com/M7MMAD-OMAR/kawaro/actions/runs/40245043420 (the second adds `cargo check --keep-going`). Both runs finished green because the cargo steps are informational.
+Measured by the former `macOS` workflow (`.github/workflows/macos.yml`, removed on 2026-12-28 by S-170; ADR 0009, story S-069) on `macos-14`, Rust stable, at the 0.4.0-beta.1 sources. Runs: https://github.com/M7MMAD-OMAR/kawaro/actions/runs/40244771468 and https://github.com/M7MMAD-OMAR/kawaro/actions/runs/40245043420 (the second adds `cargo check --keep-going`). Both runs finished green because the cargo steps are informational.
 
 Result: `cargo check --workspace --all-targets` fails with exactly 2 errors, both in `crates/ui`. `cargo test --workspace --no-fail-fast` stops at the same compile error, so **no test has run on macOS yet**.
 
@@ -26,7 +26,7 @@ Other facts from the logs:
 - **S-069b** Fix the `startup_notify` gate in `crates/ui` (above), then re-run to see the daemon errors.
 - **S-069c** Install the engines on the runner (`brew install ffmpeg ghostscript imagemagick`) so engine adapter tests can run, and decide where macOS finds its engines (Homebrew prefix `/opt/homebrew/bin` is not on the default search path of a GUI app).
 - **S-069d** Replace Linux only assumptions in the daemon and core (config, cache and runtime directories, IPC socket location, tray) with macOS equivalents, one story per finding.
-- **S-069e** Make the job required once it is green, and add it to pull requests.
+- **S-069e** Once a Mac is available, run the macOS tests by hand before any macOS release (no CI job exists any more, ADR 0019).
 - Later, on a real Mac (ADR 0009): Finder integration, signing, notarization, hive focus and placement. A headless runner cannot show these.
 
 ## Not verified

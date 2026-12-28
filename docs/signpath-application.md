@@ -14,7 +14,7 @@ evidence map the Foundation review checks against
 | Website | <https://kawaro.sbarah.com> |
 | Download / release page | <https://kawaro.sbarah.com/download/> and <https://github.com/M7MMAD-OMAR/kawaro/releases> |
 | License | GPL-3.0-or-later (OSI-approved, no commercial dual licensing, `LICENSE` in the repository) |
-| Language and build | Rust workspace (Slint UI). The Windows artifacts are built in GitHub Actions on the `windows` job of `.github/workflows/packages.yml`, cross compiled for `x86_64-pc-windows-gnu` with mingw-w64 on `ubuntu-22.04` runners; the MSI is built with `wixl` in a `registry.fedoraproject.org/fedora:44` container and the portable zip by `scripts/windows/make-zip.sh` |
+| Language and build | Rust workspace (Slint UI). The maintainer builds the Windows artifacts by hand on the second machine (GitHub Actions was removed on 2026-12-28, ADR 0019): `scripts/windows/build.sh` cross compiles for `x86_64-pc-windows-gnu` with mingw-w64, `make-msi.sh` builds the MSI with `wixl` and `make-zip.sh` the portable zip |
 | What is signed | `kawaro.exe` and `kawarod.exe` (one signing request, before packing) and `kawaro-<version>-windows-x64.msi` (a second request, after it embeds the signed executables). The portable zip contains the signed executables and is not itself Authenticode signed |
 | Code signing policy | <https://github.com/M7MMAD-OMAR/kawaro/blob/main/CODE_SIGNING_POLICY.md> (linked from the README as "Code signing policy") |
 | Privacy policy | <https://kawaro.sbarah.com/en/privacy/> and `PRIVACY.md` in the repository |
@@ -72,14 +72,18 @@ GPL-3.0-or-later, with Arabic and English user interfaces and full RTL.
    the S-083 certificate fallback; a tag build with neither path fails
    loudly.
 
-## Workflow wiring (already in the tree)
+## Signing steps (by hand, not wired yet)
 
-`.github/workflows/packages.yml`, windows job: build, upload the unsigned
-executables as a throwaway artifact, submit the SignPath signing request
-(`signpath/github-action-submit-signing-request@v3`, `wait-for-completion`,
-signed files installed over the build output), then `make-zip.sh`,
-`make-msi.sh`, the same for the MSI, verification of every signature (SignPath
-artifacts against the system trust store, S-083 artifacts with the
-certificate), and the `windows` upload the release job publishes from. The
-SignPath steps are gated on `SIGNPATH_API_TOKEN` and a tag build; without them
-the S-083 certificate path signs everything as before.
+GitHub Actions was removed on 2026-12-28 (S-170, ADR 0019), so the former
+`packages.yml` wiring no longer exists. The sequence stays and the
+maintainer runs it on the second machine: build the executables, submit
+the unsigned `kawaro.exe` and `kawarod.exe` to SignPath with the API
+token passed in the environment of that one command, wait for completion
+and install the signed files over the build output, then `make-zip.sh`
+and `make-msi.sh`, submit the MSI the same way, and verify every
+signature (SignPath artifacts against the system trust store, S-083
+artifacts with the certificate). The SignPath request has no script yet:
+the old wiring used the `signpath/github-action-submit-signing-request`
+action, so an approved application needs one small script first. Without
+SignPath the S-083 certificate path (`scripts/windows/sign-local.sh`)
+signs everything as before.
