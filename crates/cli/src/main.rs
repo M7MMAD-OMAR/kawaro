@@ -652,10 +652,11 @@ fn convert(to: &str, quality: Option<i64>, files: &[PathBuf]) -> Res<()> {
             )
         })?;
     if let Some(q) = quality {
-        if !(1..=100).contains(&q) {
-            return Err("quality must be between 1 and 100".into());
-        }
-        action.params.insert("quality".into(), q.into());
+        // One validator (S-160): the action's options decide whether a
+        // quality field exists and what bounds it carries.
+        let mut explicit = toml::Table::new();
+        explicit.insert(String::from("quality"), q.into());
+        action = action.with_params(&explicit).map_err(|e| e.to_string())?;
     }
     run_local(&action, &files)
 }
