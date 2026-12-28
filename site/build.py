@@ -209,6 +209,7 @@ AR = {
     "footer_license": "برنامج حر برخصة <bdi dir=\"ltr\">GPLv3</bdi>.",
     "footer_beta": "<bdi dir=\"ltr\">" + VERSION + "</bdi>",
     "releases": "الإصدارات",
+    "privacy": "الخصوصية",
 }
 
 EN = {
@@ -231,6 +232,7 @@ EN = {
     "footer_license": "Free software under the GPLv3.",
     "footer_beta": VERSION,
     "releases": "Releases",
+    "privacy": "Privacy",
 }
 
 
@@ -295,7 +297,7 @@ def css_links(page, root):
     files = list(CSS_BASE)
     if page == "index":
         files += CSS_HOME
-    if page == "releases" or page.startswith("docs"):
+    if page == "releases" or page == "privacy" or page.startswith("docs"):
         files += CSS_DOCS
     return "\n".join(f'<link rel="stylesheet" href="{root}{f}">' for f in files)
 
@@ -466,6 +468,7 @@ def footer(lang, page, root):
         f'<a href="{REPO}">GitHub</a>',
         f'<a href="{page_href(lang, page, lang, "windows")}">{p["nav"]["windows"]}</a>',
         f'<a href="{RELEASES}">GitHub {p["releases"]}</a>',
+        f'<a href="{page_href(lang, page, lang, "privacy")}">{p["privacy"]}</a>',
         support_a("", p["support"]),
     ]
     items = "".join(f"<li>{x}</li>" for x in product)
@@ -1175,6 +1178,49 @@ def docs_index(lang):
             + footer(lang, page, root))
 
 
+def privacy_md(lang):
+    """The statements of PRIVACY.md as the page source: one text, no drift.
+
+    The page does not announce itself, and links to repository files point
+    at GitHub.
+    """
+    path = ROOT / ("PRIVACY.ar.md" if lang == "ar" else "PRIVACY.md")
+    lines = path.read_text(encoding="utf-8").split("\n")
+    if lines and lines[0].startswith("[English]"):
+        lines = lines[2:]
+    text = "\n".join(lines)
+    text = re.sub(r"(?:The website's own notice|إشعار الموقع الخاص به): <https://[^>]+>\.\s*", "", text)
+    text = re.sub(r"\]\((?!https?:|site:|#)([A-Za-z0-9._/-]+\.md)\)", f"]({REPO}/blob/main/\\1)", text)
+    return text.strip()
+
+
+def privacy_page(lang):
+    """/privacy/ and /en/privacy/: the privacy statement as a page (S-167)."""
+    ar = lang == "ar"
+    page = "privacy"
+    root = rel_root(lang, page)
+    p = lang_pack(lang)
+    src = privacy_md(lang)
+    title, body = md_to_html(src, lang, page)
+    desc = re.sub(r"<[^>]+>", "", re.search(r"<p>(.*?)</p>", body, re.S).group(1)) if "<p>" in body else title
+    desc = html.unescape(desc)[:160]
+    fn = "PRIVACY.ar.md" if ar else "PRIVACY.md"
+    edit = (f'<p class="edit"><a href="{REPO}/blob/main/{fn}">'
+            f'{"مصدر هذه الصفحة على GitHub" if ar else "This page is generated from PRIVACY.md"}</a> · '
+            f'<a href="../privacy.md">Markdown</a></p>')
+    inner = f'<article class="prose">{body}{edit}</article>'
+    ld = [breadcrumb_ld(lang, [(p["name"], "index"), (title, page)])]
+    return (head(lang, page, root, f"{title} | {p['name']}", desc, ld) + header(lang, page, root)
+            + sec(inner, cls="s-docs", edge=False, side="end") + footer(lang, page, root))
+
+
+def privacy_md_twin(lang):
+    """The markdown twin of the privacy page, with the language switch line."""
+    other = "en" if lang == "ar" else "ar"
+    switch = f"[English]({BASE}en/privacy.md) | [العربية]({BASE}privacy.md)"
+    return switch + "\n\n" + privacy_md(lang) + "\n"
+
+
 def ar_more(n):
     if n == 1:
         return "وتغيير واحد آخر في"
@@ -1257,7 +1303,7 @@ def feed_xml(lang):
             f'<link href="{abs_url(lang, "releases")}"/><updated>{now}</updated>{"".join(entries)}</feed>\n')
 
 
-ALL_PAGES = (["index", "windows", "releases", "docs/index"]
+ALL_PAGES = (["index", "windows", "releases", "privacy", "docs/index"]
              + ["docs/" + s for s in DOC_ORDER])
 
 
@@ -1285,6 +1331,7 @@ def llms_files(sources):
             f"- [Download]({abs_url('en', 'index')}#download): Linux DEB and RPM, Windows MSI; SHA256SUMS steps in the install guide",
             f"- [Windows and SmartScreen]({abs_url('en', 'windows')}): the Windows build is test-signed with a self-signed certificate, so SmartScreen warns",
             f"- [Releases]({BASE}en/releases.md)",
+            f"- [Privacy]({BASE}en/privacy.md): what Kawaro sends (the update check, and its off switch) and writes on disk",
             f"- [Source]({REPO}): GPL-3.0-or-later",
             "", "## Arabic", "",
             f"- [التوثيق بالعربية]({abs_url('ar', 'docs/index')})", ""]
@@ -1320,6 +1367,10 @@ def build_extras():
         (r / "index.html").write_text(releases_page(lang), encoding="utf-8")
         (r / "feed.xml").write_text(feed_xml(lang), encoding="utf-8")
         (base / "releases.md").write_text(releases_md(lang), encoding="utf-8")
+        v = base / "privacy"
+        v.mkdir(parents=True, exist_ok=True)
+        (v / "index.html").write_text(privacy_page(lang), encoding="utf-8")
+        (base / "privacy.md").write_text(privacy_md_twin(lang), encoding="utf-8")
     (HERE / "404.html").write_text(not_found(), encoding="utf-8")
     (HERE / "sitemap.xml").write_text(sitemap(), encoding="utf-8")
     (HERE / "robots.txt").write_text(ROBOTS, encoding="utf-8")
@@ -1334,7 +1385,7 @@ def build_extras():
     (HERE / "assets").mkdir(exist_ok=True)
     for f in (ROOT / "docs" / "assets").glob("support-sbarah-*.svg"):
         shutil.copy(f, HERE / "assets" / f.name)
-    print("wrote docs, releases, feeds, sitemap, robots, llms files")
+    print("wrote docs, releases, privacy, feeds, sitemap, robots, llms files")
 
 
 def not_found():
