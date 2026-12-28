@@ -143,10 +143,13 @@ mod admission_properties {
 
     #[test]
     fn s154_the_extremes_are_decided() {
-        // Overflow of the pixel product.
+        // The largest header there is. The product of two u32 sides still
+        // fits a u64, so the refusal is the pixel cap, not the overflow.
         assert_eq!(
             export_admission(u32::MAX, u32::MAX, 4, 1),
-            Err(ExportRefusal::PixelOverflow)
+            Err(ExportRefusal::TooManyPixels(
+                u64::from(u32::MAX) * u64::from(u32::MAX)
+            ))
         );
         // Exactly at the pixel cap is admitted, one pixel more is not.
         assert_eq!(export_admission(4096, 125_000, 1, 1), Ok(512_000_000));

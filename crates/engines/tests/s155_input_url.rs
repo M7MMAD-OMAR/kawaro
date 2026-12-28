@@ -9,19 +9,44 @@ mod url_table {
     use std::path::Path;
 
     #[test]
-    fn s155_only_question_hash_and_percent_are_encoded() {
+    fn s155_the_plain_bytes_pass_through_unchanged() {
+        // A leading dash, spaces, Arabic, a colon and an empty component.
         let cases = [
-            // A leading dash, spaces, Arabic, a colon and an empty component
-            // pass through unchanged.
             ("-x.mp4", "file:./-x.mp4"),
             ("a b.mp4", "file:./a b.mp4"),
             ("فيديو.mp4", "file:./فيديو.mp4"),
             ("a:b.mp4", "file:./a:b.mp4"),
             ("a//b.mp4", "file:./a//b.mp4"),
-            // The three bytes ffmpeg's URL parser eats.
+        ];
+        for (path, url) in cases {
+            assert_eq!(input_url(Path::new(path)), OsString::from(url), "{path}");
+        }
+    }
+
+    // The three bytes ffmpeg's URL parser can eat, on the builds that cut
+    // the name at ? or # and percent decode the path. Where the build takes
+    // the path literally, as every Windows build this project tests does,
+    // the raw bytes are the only URL that opens the file.
+    #[cfg(unix)]
+    #[test]
+    fn s155_only_question_hash_and_percent_are_encoded() {
+        let cases = [
             ("clip?final.mp4", "file:./clip%3Ffinal.mp4"),
             ("a#b.mp4", "file:./a%23b.mp4"),
             ("100%.mp4", "file:./100%25.mp4"),
+        ];
+        for (path, url) in cases {
+            assert_eq!(input_url(Path::new(path)), OsString::from(url), "{path}");
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn s155_the_three_bytes_stay_literal() {
+        let cases = [
+            ("clip?final.mp4", "file:./clip?final.mp4"),
+            ("a#b.mp4", "file:./a#b.mp4"),
+            ("100%.mp4", "file:./100%.mp4"),
         ];
         for (path, url) in cases {
             assert_eq!(input_url(Path::new(path)), OsString::from(url), "{path}");
@@ -46,7 +71,7 @@ mod url_table {
     fn s155_absolute_paths_keep_the_file_prefix() {
         assert_eq!(
             input_url(Path::new(r"C:\v\50%\a.mp4")),
-            OsString::from(r"file:C:\v\50%25\a.mp4")
+            OsString::from(r"file:C:\v\50%\a.mp4")
         );
     }
 }
