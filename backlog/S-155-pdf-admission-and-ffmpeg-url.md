@@ -1,5 +1,5 @@
 # S-155 PDF input admission and the ffmpeg file URL
-Status: review
+Status: done
 
 ## The story
 As the Kawaro daemon, I want every PDF operation to admit its input through
@@ -91,4 +91,7 @@ are encoded there (`%3F`, `%23`, `%25`) and nothing else.
   https://github.com/M7MMAD-OMAR/kawaro/actions/runs/52219952476
   In the same run the url table tests of the red form had already failed
   on the old raw behaviour (run 52215474085, `windows-native`).
-- Green: pending, pc2.
+- Green (pc2 through kb, commit 1a40e25 on wt/engines, run
+  kbuild 1228-222442-795791, 2026-12-28): `kawaro-engines --test
+  s155_input_url`: 5 passed, 0 failed; `kawaro-engines --test
+  s155_pdf_admission`: 5 passed, 0 failed.

@@ -1,5 +1,5 @@
 # S-156 Never cache an unknown OCR language probe
-Status: in progress
+Status: done
 
 ## The story
 As the Kawaro daemon, I want `probe_languages` to cache only `Ready` and
@@ -62,4 +62,6 @@ so the next call probes again.
   that scratch run, on a bug of the test itself (its fake script appended
   the answer to the log and left stdout empty); the script was fixed to
   `tee -a` in the fix commit and the test passes since.
-- Green: pending, pc2.
+- Green (pc2 through kb, commit 1a40e25 on wt/engines, run
+  kbuild 1228-222442-795791, 2026-12-28): `kawaro-engines --test
+  s156_probe_cache`: 3 passed, 0 failed.

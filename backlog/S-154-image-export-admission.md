@@ -1,5 +1,5 @@
 # S-154 Refuse an export source whose header promises too much
-Status: in progress
+Status: done
 
 ## The story
 As the Kawaro daemon, I want the image export to read the dimensions from the
@@ -65,4 +65,7 @@ the policy allows.
 - An earlier red push (52208618101, 52211856103, 52212936376, 52213906310)
   failed on compile and lint errors of the new test files themselves and is
   not behavioural evidence.
-- Green: pending, pc2.
+- Green (pc2 through kb, commit 1a40e25 on wt/engines, run
+  kbuild 1228-222442-795791, 2026-12-28): `kawaro-engines --test
+  s154_export_admission`: 5 passed, 0 failed; the engines unit tests:
+  151 passed, 0 failed.
