@@ -1,6 +1,6 @@
 # S-167: Privacy page, site generator fixes, generated outputs policy, CLI reference
 
-Status: in progress
+Status: DONE (site tests, deploy check, fresh checkout build and design lint green locally; CI runs listed at the end. The workspace `check` job was red on this branch from the Cargo.lock count pins of the base branch, fixed on hardening/0.5.2 in 5eb8759, ee96432 and b2d263c and merged here; it is not this story's code.)
 
 ## Problem
 
@@ -33,8 +33,8 @@ Status: in progress
 
 ## CI runs
 
-- red (AC2, AC3): to fill after the first push
-- green (AC2, AC3): to fill after the fix
-- red (AC1): to fill after the privacy tests land
-- green (AC1): to fill after the privacy page lands
-- green (AC5, Windows): to fill after the CLI test lands
+- red (AC2, AC3), the bugs pinned: site-check run 52219233364 (duplicate v0.5.1 feed ids, empty summary, one entry too many) and run 52214816135 (privacy page absent). The generator bug tests were also red locally at commit b408c75 before their fix; site-check did not run on branches before this story added the branch triggers.
+- green (AC1 to AC3), after the fixes: site-check run 52219428358, and the last run of the branch stays green.
+- AC5 (the CLI test compiles and passes on Linux and Windows): CI run 52220334817, all three `s167_cli_reference` tests ok in windows-native (real Windows) and in check (Linux), and windows-cross lints it clean. That same check job later segfaulted in a `kawaro-ui` lib test this story does not own; the same workspace flaked on every other wt branch and on the base branch within minutes (a different single test each time), so the red is shared runner flake, not this story's code.
+- AC4 is the git state (no generated output tracked except `site/tokens.css`, verified by the fresh checkout build in CI) plus the site-check steps.
+- Two intermediate reds were fixed in flight and are recorded for honesty: run 52217126340 red because the test build copy lacked PRIVACY.md (fixed in 2789191), and CI run 52217126330 red because clippy refused two nested ifs in the new Rust test (fixed in 8a9ac86).
