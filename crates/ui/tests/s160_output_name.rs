@@ -6,8 +6,9 @@
 //! action that keeps the input's, and for a name ending in a dot. The
 //! check holds the panel against `queue::plan` for a free destination.
 
-use kawaro_core::action::{ActionDef, Localized, MediaKind, OutputMode, OutputSpec};
+use kawaro_core::action::{ActionDef, Localized, OutputMode, OutputSpec};
 use kawaro_core::i18n::Lang;
+use kawaro_core::media::MediaKind;
 use kawaro_core::queue;
 use kawaro_ui::stage_two::StageTwoState;
 use proptest::prelude::*;
@@ -103,7 +104,7 @@ fn the_shown_name_is_the_name_planning_writes() {
 }
 
 fn name_char() -> impl proptest::strategy::Strategy<Value = char> {
-    prop_one![
+    prop_oneof![
         Just('.'),
         Just(' '),
         Just('?'),
@@ -116,7 +117,7 @@ fn name_char() -> impl proptest::strategy::Strategy<Value = char> {
 fn name_strategy() -> impl proptest::strategy::Strategy<Value = String> {
     proptest::collection::vec(name_char(), 1..40)
         .prop_map(|chars| chars.into_iter().collect())
-        .prop_filter("a file name", |n| {
+        .prop_filter("a file name", |n: &String| {
             Path::new(n.as_str()).file_name().is_some()
         })
 }

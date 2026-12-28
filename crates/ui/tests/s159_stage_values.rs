@@ -100,7 +100,7 @@ fn agree(state: &StageTwoState, context: &str) {
     let ui = state.resolved();
     let core = act.with_params(&state.explicit_params());
     match (&ui, &core) {
-        (Ok(a), Ok(b)) => assert_eq!(a, b, "{context}"),
+        (Ok(a), Ok(b)) => assert_eq!(a, &b.params, "{context}"),
         (Err(a), Err(b)) => assert_eq!(a.to_string(), b.to_string(), "{context}"),
         (a, b) => panic!("{context}: the panel says {a:?} and core says {b:?}"),
     }
