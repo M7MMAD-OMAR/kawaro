@@ -232,11 +232,18 @@ fn ac1_config_path_test_windows_branch_checks_appdata_with_three_assertions() {
 
 #[test]
 fn ac4_the_by_design_skip_of_the_office_tests_is_printed() {
-    // The office engine tests are the model: absent tool, printed skipping line.
-    let src = read("crates/engines/tests/office_engine.rs");
+    // The office engine tests are the model: absent tool, printed skipping
+    // line. The line itself lives in the shared helper since the engines
+    // admission stories (KAWARO_REQUIRE_ENGINES).
+    let helper = read("crates/engines/tests/common/mod.rs");
     assert!(
-        src.contains("not installed, skipping"),
-        "the office tests must print a skipping line when LibreOffice is absent"
+        helper.contains("not installed, skipping"),
+        "the shared helper must print a skipping line when a tool is absent"
+    );
+    let office = read("crates/engines/tests/office_engine.rs");
+    assert!(
+        office.contains("common::may_skip(\"LibreOffice\""),
+        "the office tests must go through the helper"
     );
 }
 
