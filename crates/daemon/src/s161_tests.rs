@@ -122,7 +122,7 @@ fn the_ping_answers_before_the_probe_and_a_later_show_sees_the_result() {
     writeln!(client, "{{\"cmd\":\"ping\"}}").unwrap();
     let mut reply = String::new();
     BufReader::new(&mut client).read_line(&mut reply).unwrap();
-    assert_eq!(reply.trim(), "{{\"status\":\"ok\"}}");
+    assert_eq!(reply.trim(), r#"{"status":"ok"}"#);
     assert!(!fake.probed.load(Ordering::SeqCst), "the probe has not run");
 
     // AC1: a show queued now sees the cheap answer: the video cells are
