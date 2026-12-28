@@ -47,6 +47,8 @@ windows-sys = { version = "0.61", features = [
 [dev-dependencies]
 serde.workspace = true
 tempfile.workspace = true
+# Property based tests (S-152 on). Test code only.
+proptest.workspace = true
 serde_json.workspace = true
 # reading the DOCX, XLSX and PPTX archives LibreOffice writes
 zip = { version = "9", default-features = false, features = ["deflate-flate2"] }

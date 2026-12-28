@@ -22,7 +22,8 @@ site/pagefind/
 .wrangler/
 .deploy-out/
 .worktrees/
-.worktrees/
+# State of the Mimosa security hook, local to each machine.
+.mimosa/
 
 # local signing key and passphrase, never committed
 /.secrets/

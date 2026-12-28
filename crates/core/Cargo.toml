@@ -16,6 +16,8 @@ sha2.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
+# Property based tests (S-152 on). Test code only.
+proptest.workspace = true
 
 # The named pipe transport (S-040b), the known folders and the place
 # function (S-041), the app name registry value (S-085). Already in Cargo.lock through other crates, so no new

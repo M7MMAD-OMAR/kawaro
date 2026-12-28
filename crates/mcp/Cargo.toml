@@ -32,5 +32,7 @@ image = { version = "0.25.10", default-features = false, features = [
 
 [dev-dependencies]
 tempfile.workspace = true
+# Property based tests (S-152 on). Test code only.
+proptest.workspace = true
 # The integration test writes a small PNG and a small JPEG.
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg"] }

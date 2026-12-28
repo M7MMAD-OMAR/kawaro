@@ -35,3 +35,5 @@ winresource = "0.1"
 
 [dev-dependencies]
 tempfile.workspace = true
+# Property based tests (S-152 on). Test code only.
+proptest.workspace = true

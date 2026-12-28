@@ -39,6 +39,8 @@ winresource = "0.1"
 
 [dev-dependencies]
 tempfile.workspace = true
+# Property based tests (S-152 on). Test code only.
+proptest.workspace = true
 # S-087 AC4: the sample stays byte for byte unchanged across the one-click
 # flow, checked by hash. Already in the tree through kawaro-ui.
 sha2.workspace = true

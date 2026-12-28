@@ -73,3 +73,5 @@ serde_json.workspace = true
 kawaro-engines.workspace = true
 sha2.workspace = true
 tempfile.workspace = true
+# Property based tests (S-162 on). Test code only.
+proptest.workspace = true
