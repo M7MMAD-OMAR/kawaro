@@ -88,8 +88,8 @@ fn frame_bytes(side: u32) -> Vec<u8> {
 fn s162_frames_of_one_size_create_two_pools_and_two_buffers() {
     let (fake, c) = Fake::new(false);
     let mut pool = FramePool::new(fake);
-    let first = pool.frame((8, 8), &frame_bytes(8)).unwrap();
-    let second = pool.frame((8, 8), &frame_bytes(8)).unwrap();
+    let first = pool.frame((8, 8), &frame_bytes(8)).unwrap().clone();
+    let second = pool.frame((8, 8), &frame_bytes(8)).unwrap().clone();
     assert_ne!(
         first, second,
         "double buffering: the second frame takes the other slot"
@@ -98,8 +98,8 @@ fn s162_frames_of_one_size_create_two_pools_and_two_buffers() {
     assert_eq!(c.buffers.get(), 2);
     assert_eq!(c.destroyed.get(), 0);
     // Releases and further frames stay on the same pair.
-    assert!(pool.release(first));
-    let third = pool.frame((8, 8), &frame_bytes(8)).unwrap();
+    assert!(pool.release(&first));
+    let third = pool.frame((8, 8), &frame_bytes(8)).unwrap().clone();
     assert_eq!(third, first, "the released slot takes the next frame");
     assert_eq!(third.0, first.0, "the same slot id comes back");
     assert_eq!(c.pools.get(), 2);
@@ -111,10 +111,10 @@ fn s162_frames_of_one_size_create_two_pools_and_two_buffers() {
 fn s162_a_size_change_replaces_the_pair_and_frees_the_old_slots() {
     let (fake, c) = Fake::new(false);
     let mut pool = FramePool::new(fake);
-    let first = pool.frame((8, 8), &frame_bytes(8)).unwrap();
-    let second = pool.frame((8, 8), &frame_bytes(8)).unwrap();
+    let first = pool.frame((8, 8), &frame_bytes(8)).unwrap().clone();
+    let second = pool.frame((8, 8), &frame_bytes(8)).unwrap().clone();
     // The compositor holds both: the old slots go only on their release.
-    let changed = pool.frame((16, 16), &frame_bytes(16)).unwrap();
+    let changed = pool.frame((16, 16), &frame_bytes(16)).unwrap().clone();
     assert_ne!(changed, first);
     assert_ne!(changed, second);
     assert_eq!(c.pools.get(), 4, "two new slots for the new size");
@@ -124,8 +124,8 @@ fn s162_a_size_change_replaces_the_pair_and_frees_the_old_slots() {
         0,
         "both old slots are busy, none destroyed yet"
     );
-    assert!(pool.release(first));
-    assert!(pool.release(second));
+    assert!(pool.release(&first));
+    assert!(pool.release(&second));
     assert_eq!(
         c.destroyed.get(),
         2,
@@ -134,14 +134,14 @@ fn s162_a_size_change_replaces_the_pair_and_frees_the_old_slots() {
     // A free pair of the old size goes at once.
     let (fake, c) = Fake::new(false);
     let mut pool = FramePool::new(fake);
-    let idle = pool.frame((8, 8), &frame_bytes(8)).unwrap();
-    assert!(pool.release(idle));
-    let changed = pool.frame((16, 16), &frame_bytes(16)).unwrap();
+    let idle = pool.frame((8, 8), &frame_bytes(8)).unwrap().clone();
+    assert!(pool.release(&idle));
+    let changed = pool.frame((16, 16), &frame_bytes(16)).unwrap().clone();
     assert_eq!(c.pools.get(), 4);
     assert_eq!(c.buffers.get(), 4);
     assert_eq!(c.destroyed.get(), 2, "both old slots were free");
-    assert!(pool.release(changed));
-    let again = pool.frame((16, 16), &frame_bytes(16)).unwrap();
+    assert!(pool.release(&changed));
+    let again = pool.frame((16, 16), &frame_bytes(16)).unwrap().clone();
     assert_eq!(again, changed, "the released slot takes the next frame");
     assert_eq!(c.buffers.get(), 4, "no further buffer was created");
     assert_eq!(
@@ -181,15 +181,15 @@ fn s162_a_degenerate_size_or_a_failing_backend_makes_no_frame() {
 fn s162_hide_destroys_every_slot_and_the_next_show_rebuilds() {
     let (fake, c) = Fake::new(false);
     let mut pool = FramePool::new(fake);
-    let first = pool.frame((8, 8), &frame_bytes(8)).unwrap();
-    let _second = pool.frame((8, 8), &frame_bytes(8)).unwrap();
+    let first = pool.frame((8, 8), &frame_bytes(8)).unwrap().clone();
+    pool.frame((8, 8), &frame_bytes(8)).unwrap();
     pool.clear();
     assert_eq!(c.destroyed.get(), 2, "both slots go, busy or not");
     assert!(
-        !pool.release(first),
+        !pool.release(&first),
         "the slots are gone, a late release is not ours"
     );
-    let again = pool.frame((8, 8), &frame_bytes(8)).unwrap();
+    let again = pool.frame((8, 8), &frame_bytes(8)).unwrap().clone();
     assert_eq!(c.pools.get(), 4, "the next show builds its own pair");
     assert_eq!(c.buffers.get(), 4);
     assert_ne!(
@@ -238,12 +238,13 @@ proptest! {
                     let drawn = pool.frame(next, &frame_bytes(side));
                     if live < 2 {
                         let b = drawn
-                            .unwrap_or_else(|| panic!("a frame of {side} made none"));
+                            .unwrap_or_else(|| panic!("a frame of {side} made none"))
+                            .clone();
                         assert!(
-                            outstanding.iter().all(|(_, x)| x != b),
+                            outstanding.iter().all(|(_, x)| x != &b),
                             "a live buffer was handed out again"
                         );
-                        outstanding.push((side, b.clone()));
+                        outstanding.push((side, b));
                     } else {
                         assert_eq!(drawn, None, "both slots busy, no third slot");
                     }
@@ -265,8 +266,8 @@ proptest! {
         if size != (0, 0) {
             let pools = c.pools.get();
             let buffers = c.buffers.get();
-            let first = pool.frame(size, &frame_bytes(size.0)).unwrap();
-            let second = pool.frame(size, &frame_bytes(size.0)).unwrap();
+            let first = pool.frame(size, &frame_bytes(size.0)).unwrap().clone();
+            let second = pool.frame(size, &frame_bytes(size.0)).unwrap().clone();
             assert_ne!(first, second);
             assert_eq!(c.pools.get(), pools, "no new pool after a full release");
             assert_eq!(c.buffers.get(), buffers);
