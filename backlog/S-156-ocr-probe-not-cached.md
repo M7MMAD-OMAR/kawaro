@@ -49,5 +49,17 @@ so the next call probes again.
   through `Err`, which was never cached, and `Ready` was always cached).
   They are kept so a future change cannot reintroduce either behaviour.
   Only AC1 is red before the fix.
-- Red run: pending
-- Green run: pending
+- Red: the fix commit's own CI history is gone with Actions; the red
+  evidence for the Linux behaviour is the pc2 scratch run of the red state
+  (branch before the fix, old `probe_languages`):
+  `test s156_a_failed_probe_is_not_cached_the_next_call_probes_again ...
+  FAILED`, with `left: Err(ProbeUnknown)`, `right: Ok(())`, that is, the
+  second call kept answering the cached transient failure;
+  `test result: FAILED. 1 passed; 2 failed` for
+  tests/s156_probe_cache.rs. The CI run 47673653561 quoted in the problem
+  section failed on exactly this mechanism.
+  `s156_a_ready_probe_is_cached_and_runs_one_child_only` also failed in
+  that scratch run, on a bug of the test itself (its fake script appended
+  the answer to the log and left stdout empty); the script was fixed to
+  `tee -a` in the fix commit and the test passes since.
+- Green: pending, pc2.

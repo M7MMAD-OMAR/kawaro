@@ -53,5 +53,16 @@ the policy allows.
   maintainer, proposed in the handoff.
 
 ## Review log
-- Red run: pending
-- Green run: pending
+- Red: CI run 52215474085, job `check` (Ubuntu 24.04):
+  `s154_a_header_claiming_65535_squared_is_refused_without_a_decode ... FAILED`
+  (the old code attempted the gigapixel decode and answered with a decode
+  error instead of the typed cap), while
+  `s154_a_4096_squared_photo_still_converts_to_webp ... ok`; the job log
+  shows `test result: FAILED. 1 passed; 1 failed` for
+  tests/s154_export_admission.rs in 17.73 s. The same test failed in the
+  `windows-native` job of the same run.
+  https://github.com/M7MMAD-OMAR/kawaro/actions/runs/52215474085
+- An earlier red push (52208618101, 52211856103, 52212936376, 52213906310)
+  failed on compile and lint errors of the new test files themselves and is
+  not behavioural evidence.
+- Green: pending, pc2.
