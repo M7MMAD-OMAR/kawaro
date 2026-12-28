@@ -425,12 +425,14 @@ pub fn input_url(path: &Path) -> OsString {
     }
     match path.to_str() {
         Some(text) => {
+            let mut encoded = String::with_capacity(text.len());
             for character in text.chars() {
                 match url_escape(character) {
-                    Some(escaped) => url.push(escaped),
-                    None => url.push(character),
+                    Some(escaped) => encoded.push_str(escaped),
+                    None => encoded.push(character),
                 }
             }
+            url.push(encoded);
         }
         // A path that is not valid Unicode holds none of the three ASCII
         // bytes in another spelling; it goes through as it is.
