@@ -264,7 +264,10 @@ impl OcrEngine {
     ///
     /// Never installs software, never runs `sudo`, and never treats a
     /// timed-out or failing probe as ready. A cancelled probe returns
-    /// [`ProbeOutcome::Unknown`] without caching the cancellation.
+    /// [`ProbeOutcome::Unknown`] without caching the cancellation, and so
+    /// does a failed or timed out one: only `Ready` and `Missing` are
+    /// facts about the tool and are cached, so one transient failure
+    /// probes again on the next call (S-156).
     pub fn probe_languages(&self, cancel: &CancelToken) -> ProbeOutcome {
         if cancel.is_cancelled() {
             return ProbeOutcome::Unknown;
@@ -277,7 +280,11 @@ impl OcrEngine {
         }
         match run_language_probe(program, cancel) {
             Ok(outcome) => {
-                lang_cache().insert(program.to_path_buf(), outcome.clone());
+                // Only a fact about the tool is cached (S-156): an Unknown
+                // outcome is one transient failure and is probed again.
+                if matches!(outcome, ProbeOutcome::Ready { .. } | ProbeOutcome::Missing) {
+                    lang_cache().insert(program.to_path_buf(), outcome.clone());
+                }
                 outcome
             }
             Err(_) => ProbeOutcome::Unknown,

@@ -87,7 +87,8 @@ fn s156_a_cancelled_probe_is_not_cached() {
 fn s156_a_ready_probe_is_cached_and_runs_one_child_only() {
     let dir = tempfile::tempdir().unwrap();
     let log = dir.path().join("spawns");
-    let body = format!("  printf 'eng\\n' >> {}\n", log.display());
+    // tee keeps the answer on stdout and marks the spawn in the log.
+    let body = format!("  printf 'eng\\n' | tee -a {}\n", log.display());
     let program = dir.path().join("tesseract");
     write_fake(&program, &body);
     let engine = OcrEngine::with_program(&program);
