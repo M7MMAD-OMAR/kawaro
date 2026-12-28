@@ -43,9 +43,15 @@ constructs a probe child.
 
 ## CI evidence
 
-- Red run (the listing test fails on the old code because the probe runs):
-  recorded after the first push of the tests.
-- Green run: recorded after the fix.
+- Red run (check: `the_listing_lists_video_actions_and_never_probes` and
+  `adversarial_names_are_listed_without_probing` fail on the old code
+  because the listing ran the probe children; the conversion guard
+  passes; windows-cross and windows-native succeed):
+  https://github.com/M7MMAD-OMAR/kawaro/actions/runs/52217557346
+- Green run: recorded after the fix push
+  (https://github.com/M7MMAD-OMAR/kawaro/actions/runs/52218581667 for the
+  S-164 commit itself: the listing tests pass there, before the daemon
+  work).
 
 ## Out of scope
 

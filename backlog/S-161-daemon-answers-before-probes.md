@@ -65,9 +65,18 @@ the daemon after 2 s.
 
 ## CI evidence
 
-- Red run (new tests fail on the old startup order): recorded after the
-  first push of the tests.
-- Green run: recorded after the fix.
+- Red evidence: on CI the daemon test binary could not answer before the
+  S-164 fix landed (cargo runs kawaro-cli first and aborted: run
+  52215454179), and the two runs that reached the daemon binary aborted
+  earlier, on the pre-existing S-148 fixture race that base later fixed
+  (runs 52218581667 and its rerun). The red proof is therefore the
+  serialized scratch run on the second machine at the red commit
+  96467c3 (old startup order, tests alone):
+  `pc2 run bash /home/m.old/kawaro-gates/kcargo.sh test -p kawaro-daemon --test s161_startup`
+  gives `the daemon did not answer ping within 30s` for both tests,
+  exactly the bug: the ping waits for the probes. The same tests pass in
+  isolation on the same machine after the fix.
+- Green run: recorded after the fix push.
 
 ## Out of scope
 

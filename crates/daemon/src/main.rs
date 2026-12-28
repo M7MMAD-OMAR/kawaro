@@ -75,6 +75,8 @@ mod s110_tests;
 #[cfg(test)]
 mod s143b_tests;
 #[cfg(test)]
+mod s161_tests;
+#[cfg(test)]
 mod server_tests;
 #[cfg(test)]
 mod shell_logic_tests;
@@ -90,6 +92,7 @@ use kawaro_core::transport::{self, Bound, Listener};
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::{Arc, Mutex, mpsc};
+use std::time::Instant;
 
 fn workers() -> usize {
     std::thread::available_parallelism()
@@ -97,7 +100,49 @@ fn workers() -> usize {
         .unwrap_or(1)
 }
 
+/// One `kawarod: <what> after <ms> ms` startup timing line (S-161).
+fn timing_line(what: &str, started: Instant) -> String {
+    timing_line_ms(what, started.elapsed().as_millis())
+}
+
+/// The text of a timing line from a millisecond count, pure so the tests
+/// can bound it: `Instant` is monotonic and the count is only printed, so
+/// a slow clock can make the number larger, never panic.
+fn timing_line_ms(what: &str, ms: u128) -> String {
+    format!("kawarod: {what} after {ms} ms")
+}
+
+/// S-161: the real engine probes and the OCR warmups on one background
+/// thread, so the startup path never waits for a child. After the probes
+/// the corrected availability is published through the same refresh a
+/// config reload uses (`State::reload` recomputes `available` the same
+/// way), and the daemon logs how long the probes took.
+fn warm_probes(state: state::Shared, engines: Vec<Arc<dyn kawaro_core::Engine>>, started: Instant) {
+    let _ = std::thread::Builder::new()
+        .name(String::from("kawaro-probes"))
+        .spawn(move || {
+            // Every engine answers for itself: FFmpeg runs its encoder
+            // children here, the other engines only look their programs up.
+            // The results land in the engine caches, so the publish below
+            // runs no child a second time.
+            for engine in &engines {
+                let _ = engine.available();
+            }
+            // S-145 and S-151: the OCR language and the OCRmyPDF version
+            // warmups keep their own threads; they start here so the first
+            // hive show already has their answers.
+            kawaro_engines::ocr::OcrEngine::default().warm_language_probe();
+            kawaro_engines::ocrmypdf::OcrmypdfEngine::default().warm_version_probe();
+            lock(&state).publish_probe_results();
+            eprintln!("{}", timing_line("probes done", started));
+        });
+    // A thread that cannot start leaves the cheap answer standing; the
+    // next reload corrects it.
+}
+
 fn main() -> ExitCode {
+    // S-161: both timing lines measure from here.
+    let started = Instant::now();
     #[cfg(windows)]
     log_to_file();
     let argv: Vec<String> = std::env::args().skip(1).collect();
@@ -156,6 +201,12 @@ fn main() -> ExitCode {
         eprintln!("kawarod: settings: {w}");
     }
     let lang = config.lang();
+    let engines = kawaro_engines::all();
+    let (ev_tx, ev_rx) = mpsc::channel();
+    let queue = Arc::new(Queue::new(engines.clone(), workers(), ev_tx));
+    // S-161: the startup availability is the cheap lookup only, so the
+    // socket answers before any child probe runs.
+    let state: state::Shared = Arc::new(Mutex::new(state::State::new(config, &engines)));
     if let Err(e) = kawaro_ui::init() {
         eprintln!("kawarod: no display: {e}");
         return ExitCode::FAILURE;
@@ -165,17 +216,18 @@ fn main() -> ExitCode {
     if let Err(e) = slint::set_xdg_app_id("io.github.m7mmad_omar.Kawaro") {
         eprintln!("kawarod: app id: {e}");
     }
-    let engines = kawaro_engines::all();
-    let (ev_tx, ev_rx) = mpsc::channel();
-    let queue = Arc::new(Queue::new(engines.clone(), workers(), ev_tx));
-    let state: state::Shared = Arc::new(Mutex::new(state::State::new(config, &engines)));
-    // S-145: fill the OCR language cache off the hive path, so the first
-    // hive show can explain a missing language without running a child.
-    kawaro_engines::ocr::OcrEngine::default().warm_language_probe();
-    // S-151: the same for the OCRmyPDF version, so an OCRmyPDF below the
-    // version floor is shown as unavailable with its reason, instead of
-    // being offered and failing.
-    kawaro_engines::ocrmypdf::OcrmypdfEngine::default().warm_version_probe();
+    // S-161: the listener answers before the probes. A request that needs
+    // the hive waits for it on the event loop, which starts after the
+    // windows are built below.
+    {
+        let (state, queue) = (state.clone(), queue.clone());
+        std::thread::spawn(move || server::serve(listener, state, queue));
+    }
+    eprintln!("{}", timing_line("accepting", started));
+    // S-161: the real probes on one background thread; they publish their
+    // correction through the same availability refresh a config reload
+    // uses.
+    warm_probes(state.clone(), engines.clone(), started);
 
     let theme = lock(&state).config.theme;
     if let Err(e) = ui::build(lang, theme, &state, &queue) {
@@ -187,10 +239,6 @@ fn main() -> ExitCode {
     {
         let state = state.clone();
         std::thread::spawn(move || jobs::pump(ev_rx, state, tray));
-    }
-    {
-        let (state, queue) = (state.clone(), queue.clone());
-        std::thread::spawn(move || server::serve(listener, state, queue));
     }
 
     {
