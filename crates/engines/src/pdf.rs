@@ -40,6 +40,13 @@ const GS_URL: &str = "https://ghostscript.com/releases/";
 /// Page attributes a page inherits from its ancestors in the page tree.
 const INHERITABLE: [&str; 4] = ["MediaBox", "CropBox", "Resources", "Rotate"];
 
+/// The largest input PDF the PDF operations admit, in bytes (S-155). The
+/// same bound the OCRmyPDF engine uses.
+pub const MAX_INPUT_BYTES: u64 = 128 * 1024 * 1024;
+/// The most pages the PDF operations admit (S-155). The same bound the
+/// OCRmyPDF engine uses.
+pub const MAX_INPUT_PAGES: usize = 250;
+
 /// The only params the `metadata` op accepts.
 const METADATA_PARAMS: [&str; 5] = ["title", "author", "subject", "keywords", "clear"];
 
@@ -96,13 +103,52 @@ impl Engine for PdfEngine {
     }
 }
 
-fn load_pdf(path: &Path) -> Result<Document, EngineError> {
+/// The file size admission of the PDF operations (S-155): a file above
+/// `max_bytes` is refused before anything is parsed. `compress` and
+/// `to-images` run it before they start Ghostscript;
+/// [`load_pdf_with_caps`] runs it before the document is loaded.
+pub fn admit_pdf_bytes(path: &Path, max_bytes: u64) -> Result<(), EngineError> {
+    let meta = match std::fs::metadata(path) {
+        Ok(meta) if meta.is_file() => meta,
+        _ => return Err(input_error(path, "no such file")),
+    };
+    let len = meta.len();
+    if len > max_bytes {
+        return Err(input_error(
+            path,
+            format!("PDF is {len} bytes, above the limit of {max_bytes} bytes"),
+        ));
+    }
+    Ok(())
+}
+
+/// Loads one input PDF under admission caps (S-155): the file size before
+/// anything is parsed, the page count after the load. The caps are
+/// parameters, so a caller or a test can tighten them; the operations use
+/// [`MAX_INPUT_BYTES`] and [`MAX_INPUT_PAGES`].
+pub fn load_pdf_with_caps(
+    path: &Path,
+    max_bytes: u64,
+    max_pages: usize,
+) -> Result<Document, EngineError> {
+    admit_pdf_bytes(path, max_bytes)?;
     let mut doc = Document::load(path).map_err(|e| input_error(path, e))?;
     if doc.is_encrypted() {
         return Err(input_error(path, "the PDF is encrypted with a password"));
     }
+    let pages = doc.get_pages().len();
+    if pages > max_pages {
+        return Err(input_error(
+            path,
+            format!("PDF has {pages} pages, above the limit of {max_pages} pages"),
+        ));
+    }
     flatten_inherited(&mut doc);
     Ok(doc)
+}
+
+fn load_pdf(path: &Path) -> Result<Document, EngineError> {
+    load_pdf_with_caps(path, MAX_INPUT_BYTES, MAX_INPUT_PAGES)
 }
 
 /// Copies inherited attributes onto every page, so a page keeps its size,
@@ -733,6 +779,7 @@ impl GhostscriptEngine {
         let preset = preset_param(task)?;
         let dpi = compress_dpi_param(task)?;
         let input = absolute_input(task)?;
+        admit_pdf_bytes(&input, MAX_INPUT_BYTES)?;
         let work = work_dir(self.temp_root.as_deref(), "kawaro-gs-")?;
         let out = work.path().join("out.pdf");
         let mut args = vec![
@@ -767,6 +814,7 @@ impl GhostscriptEngine {
     ) -> Result<(), EngineError> {
         let dpi = dpi_param(task)?;
         let input = absolute_input(task)?;
+        admit_pdf_bytes(&input, MAX_INPUT_BYTES)?;
         let work = work_dir(self.temp_root.as_deref(), "kawaro-gs-")?;
         let args = [
             "-sDEVICE=png16m".to_string(),

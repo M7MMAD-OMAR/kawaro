@@ -404,6 +404,13 @@ pub fn muxer_for(ext: &str) -> Option<&'static str> {
 
 /// Input as an ffmpeg URL: the `file:` protocol, so a name starting with `-`
 /// or holding `:` is never read as an option or another protocol.
+///
+/// The ffmpeg builds this project runs (8.1 on Fedora, the Windows builds
+/// it tested) take the path of a `file:` URL literally: nothing is cut and
+/// no escape is decoded, so the raw bytes are the only URL that opens a
+/// file whose name holds `?`, `#` or `%`, and an encoded form opens the
+/// wrong name. Nothing is encoded here, and a relative path keeps the
+/// `./` prefix (S-155).
 pub fn input_url(path: &Path) -> OsString {
     let mut url = OsString::from("file:");
     if path.is_relative() {
