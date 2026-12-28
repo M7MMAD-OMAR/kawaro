@@ -1,5 +1,5 @@
 # S-171 daemon and CLI end to end (black box)
-Status: in progress
+Status: done
 
 ## The story
 As a maintainer, I want an end to end test that drives the real `kawarod` and
@@ -115,4 +115,23 @@ without it they only report. `tests/run.ts` sets it.
     empty expected entry from a trailing newline), fixed in the same wave.
   - Scenarios 4, 5, 6, 7 could not exercise the daemon path for the same
     missing library; their verdicts are pending the provisioning fix.
-- Final green run of this story: pending.
+- Final green run (pc2 through kb, main slot, commit ef662d0, run
+  kbuild 1229-011138-2698317, 2026-12-29, no CI any more, ADR 0019):
+  `bun tests/run.ts e2e` with the runner's `KAWARO_E2E_STRICT=1`:
+  `E2E: 28 passed, 0 failed`, 60 s. All eight scenarios pass, including
+  the two that were report only before S-152 and S-157 merged (7: the
+  daemon answers ping after a 2 MiB line without a newline; 8: the valid
+  user action is listed despite the broken file).
+- One intermediate strict run on the merged tree before the fix
+  (kbuild 1228-234004-1649813): 24 passed, 4 failed, all four in
+  scenario 5: the fixture generated its 60 s mp4 with `-c:v libx264`,
+  which Fedora's ffmpeg-free does not ship (`Unknown encoder 'libx264'`).
+  The fixture now encodes with the built-in mpeg4 encoder (commit
+  29aed6a) and scenario 5 passes: the cancel ends the job in 345 ms and
+  no ffmpeg child survives.
+- The compositor rig's e2e layer has 5 failures on pc2 (S-018 AC18 Esc
+  close, the no-matching-actions notification pair, S-019 AC7 setup and
+  plan). They are the machine's pre-existing baseline: the identical
+  list fails in the rig runs of 2026-12-28 07:44 and 07:48, before any
+  of this wave's merges. Layer itself: PASS 104, FAIL 0; 1.5: PASS 8,
+  FAIL 0 (run kbuild 1229-011305-2716335).
