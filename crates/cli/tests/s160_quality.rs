@@ -71,7 +71,10 @@ fn an_out_of_range_quality_names_the_field_and_the_bounds_of_the_action() {
     let e = stderr(&o);
     assert!(e.contains("option `quality`"), "{e}");
     assert!(e.contains("above the maximum 100"), "{e}");
-    assert!(!env.dir.path().join("a.webp").exists(), "nothing is written");
+    assert!(
+        !env.dir.path().join("a.webp").exists(),
+        "nothing is written"
+    );
 }
 
 #[test]

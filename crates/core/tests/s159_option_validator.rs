@@ -48,11 +48,7 @@ fn int_spec(min: Option<f64>, max: Option<f64>, step: Option<f64>) -> OptionsSpe
     spec(&field_doc("level", "int", &bounds(min, max, step)))
 }
 
-fn resolve_one(
-    o: &OptionsSpec,
-    id: &str,
-    value: toml::Value,
-) -> Result<toml::Table, OptionsError> {
+fn resolve_one(o: &OptionsSpec, id: &str, value: toml::Value) -> Result<toml::Table, OptionsError> {
     let mut explicit = toml::Table::new();
     explicit.insert(id.to_string(), value);
     o.resolve(&toml::Table::new(), &explicit)
@@ -158,11 +154,17 @@ fn a_default_or_a_document_preset_off_step_or_non_finite_fails_validation() {
     o.fields[0].default = Some(toml::Value::Float(f64::NAN));
     assert!(o.validate().is_err(), "a NaN default must fail validation");
     o.fields[0].default = Some(toml::Value::Float(f64::INFINITY));
-    assert!(o.validate().is_err(), "an infinite default must fail validation");
+    assert!(
+        o.validate().is_err(),
+        "an infinite default must fail validation"
+    );
 
     let mut o = float_spec(Some(0.0), Some(100.0), Some(5.0));
     o.fields[0].default = Some(toml::Value::Float(52.0));
-    assert!(o.validate().is_err(), "an off step default must fail validation");
+    assert!(
+        o.validate().is_err(),
+        "an off step default must fail validation"
+    );
     o.fields[0].default = Some(toml::Value::Float(50.0));
     assert!(o.validate().is_ok());
 
@@ -175,7 +177,10 @@ fn a_default_or_a_document_preset_off_step_or_non_finite_fails_validation() {
             values
         },
     });
-    assert!(o.validate().is_err(), "a NaN preset value must fail validation");
+    assert!(
+        o.validate().is_err(),
+        "a NaN preset value must fail validation"
+    );
 }
 
 proptest! {
@@ -201,7 +206,15 @@ proptest! {
             && min.is_none_or(|m| value >= m)
             && max.is_none_or(|m| value <= m)
             && on_step;
-        prop_assert_eq!(expected, accepted, "value {value:?} min {min:?} max {max:?} step {step:?}");
+        prop_assert_eq!(
+            expected,
+            accepted,
+            "value {:?} min {:?} max {:?} step {:?}",
+            value,
+            min,
+            max,
+            step
+        );
     }
 }
 

@@ -90,8 +90,7 @@ fn action() -> ActionDef {
 
 fn state() -> StageTwoState {
     let path = PathBuf::from("/tmp/kawaro-s159.jpg");
-    StageTwoState::build(&action(), &[path], Lang::En, false)
-        .expect("the action has options")
+    StageTwoState::build(&action(), &[path], Lang::En, false).expect("the action has options")
 }
 
 /// The panel verdict and the core verdict must be the same one: the same

@@ -116,7 +116,9 @@ fn name_char() -> impl proptest::strategy::Strategy<Value = char> {
 fn name_strategy() -> impl proptest::strategy::Strategy<Value = String> {
     proptest::collection::vec(name_char(), 1..40)
         .prop_map(|chars| chars.into_iter().collect())
-        .prop_filter("a file name", |n| Path::new(n.as_str()).file_name().is_some())
+        .prop_filter("a file name", |n| {
+            Path::new(n.as_str()).file_name().is_some()
+        })
 }
 
 proptest! {
@@ -133,6 +135,6 @@ proptest! {
             .expect("the action has options");
         let want = planned(&act, &path);
         let got = predicted(&state);
-        prop_assert_eq!(got, want, "name {name:?} ext {ext:?} suffix {suffix:?}");
+        prop_assert_eq!(got, want, "name {:?} ext {:?} suffix {:?}", name, ext, suffix);
     }
 }
