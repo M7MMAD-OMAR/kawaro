@@ -1,6 +1,6 @@
 # S-163: The tray refreshes only on change
 
-Status: IN PROGRESS (source and tests on wt/ui, CI evidence below)
+Status: done
 
 ## Problem
 
@@ -44,5 +44,25 @@ times a day.
 
 ## CI evidence
 
-- Red (tests alone, old code): pending
-- Green (with the fix): pending
+GitHub Actions was removed from the project while this story was in
+progress; the runs below are the recorded history and the pc2 output is
+the accepted green evidence.
+
+- Red (tests alone, old code): run
+  [52216389837](https://github.com/M7MMAD-OMAR/kawaro/actions/runs/52216389837):
+  check fails with `error[E0432]: unresolved imports crate::update::LoopStep,
+  crate::update::TrayView, crate::update::loop_step, crate::update::next_deadline`
+  at `s163_tray_refresh.rs:148`, because the tests pin APIs `update.rs` does
+  not have at commit 9e30357. A new API test cannot run on the old code;
+  failing to build is its red.
+- Green, CI: run
+  [52221688289](https://github.com/M7MMAD-OMAR/kawaro/actions/runs/52221688289):
+  all five `s163_tray_refresh` tests passed in the `cargo test --workspace`
+  step (`test s163_after_the_first_paint_ten_idle_ticks_refresh_zero_times
+  ... ok` and the other four); the run's one failure is the S-162 property
+  of the other story in the ui crate, which the daemon tests never reach.
+- Green, pc2: `pc2 run bash /home/m.old/kawaro-gates/kcargo2.sh test -p
+  kawaro-daemon s163 -- --test-threads=2`: 5 passed, 0 failed.
+- Green again on pc2 through kb, commit 87dd9af on wt/ui, run
+  kbuild 1228-224242-1006631, 2026-12-28: `cargo test -p kawaro-daemon
+  --test s163_tray_refresh`: 5 passed, 0 failed.

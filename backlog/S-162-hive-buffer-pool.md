@@ -1,6 +1,6 @@
 # S-162: The hive reuses its buffer pool
 
-Status: IN PROGRESS (source and tests on wt/ui, CI evidence below)
+Status: done
 
 ## Problem
 
@@ -70,5 +70,34 @@ compositor scripts must run: `tests/e2e/run.sh`, `tests/overlay/kwin.sh`,
 
 ## CI evidence
 
-- Red (tests alone, old code): pending
-- Green (with the fix): pending
+GitHub Actions was removed from the project while this story was in
+progress; the runs below are the recorded history and the pc2 output is
+the accepted green evidence.
+
+- Red (tests alone, old code): run
+  [52219831278](https://github.com/M7MMAD-OMAR/kawaro/actions/runs/52219831278):
+  check fails with `error[E0432]: unresolved imports crate::layer::FramePool,
+  crate::layer::ShmBackend` at `s162_buffer_pool_tests.rs:13`, because the
+  tests pin APIs `layer.rs` does not have at commit 9e30357. A new API test
+  cannot run on the old code; failing to build is its red. windows-cross and
+  windows-native pass (they do not build the linux-only test).
+- The property caught a model error, not a pool bug: run
+  [52221688289](https://github.com/M7MMAD-OMAR/kawaro/actions/runs/52221688289)
+  failed `s162_a_live_buffer_is_never_handed_out_again` with "both slots
+  busy, no third slot" while the pool had returned a fresh buffer. The
+  simulator counted outstanding frames of an older size as live, but those
+  slots are dying: the pool keeps them until their release and builds a
+  fresh pair, so a size change may always draw. The model now tracks live
+  per outstanding frame; the pool code was not changed for this.
+- Green, pc2: `pc2 run bash /home/m.old/kawaro-gates/kcargo2.sh test -p
+  kawaro-ui s162 -- --test-threads=2`: 6 passed, 0 failed.
+- The real proof: the compositor harness on pc2, run through
+  `~/kawaro-gates/rig-ui.sh` (a copy of `rig.sh` whose only change is the
+  repo path, so it builds this worktree at
+  `~/R/Projects/P/kawaro/.worktrees/ui`):
+  `pc2 ssh 'systemd-run --user --unit=rig-ui-wt --collect bash
+  ~/kawaro-gates/rig-ui.sh layer 1.5'`: layer PASS 104, FAIL 0 and 1.5
+  PASS 8, FAIL 0 (baseline on the base code: the same numbers).
+- Green again on pc2 through kb, commit 87dd9af on wt/ui, run
+  kbuild 1228-222742-828024, 2026-12-28: `cargo test -p kawaro-ui --lib
+  s162`: 5 passed, 0 failed.
