@@ -1,6 +1,6 @@
 # S-161 The daemon answers before the engine probes
 
-Status: in progress
+Status: done
 
 ## Problem
 
@@ -63,7 +63,9 @@ the daemon after 2 s.
 | AC4 | the timing assertions of both startup tests; `crates/daemon/src/s161_tests.rs::timing_lines_round_trip_for_any_millisecond_count` (proptest) |
 | AC5 | the malformed line assertion of the first startup test |
 
-## CI evidence
+## Runs
+
+No CI any more (ADR 0019): every run below is on the second machine.
 
 - Red evidence: on CI the daemon test binary could not answer before the
   S-164 fix landed (cargo runs kawaro-cli first and aborted: run
@@ -74,9 +76,26 @@ the daemon after 2 s.
   96467c3 (old startup order, tests alone):
   `pc2 run bash /home/m.old/kawaro-gates/kcargo.sh test -p kawaro-daemon --test s161_startup`
   gives `the daemon did not answer ping within 30s` for both tests,
-  exactly the bug: the ping waits for the probes. The same tests pass in
-  isolation on the same machine after the fix.
-- Green run: recorded after the fix push.
+  exactly the bug: the ping waits for the probes.
+- Green (pc2 through kb, wt/startup, commit 1113417, 2026-12-28):
+  `cargo test -p kawaro-daemon --bin kawarod s161`: 3 passed, 0 failed;
+  `cargo test -p kawaro-daemon --test s161_startup`: 2 passed, 0 failed,
+  6.2 s (run kbuild 1228-233016-1535038).
+- What the first pc2 run of the two startup tests showed (kbuild
+  1228-231624-1375483 and 1228-232408-1464906, both failed): three faults
+  in the tests, none in the daemon. Fedora's `xvfb-run` runs the command as
+  `"$@" 2>&1`, so the daemon's stderr went to the stdout the test
+  discarded and the timing lines never reached it; the test reads both
+  streams now. The fake `ffmpeg` answered `-encoders` only as the first
+  argument while the real probe calls `-hide_banner -encoders`. And the
+  first test asked the listing for `video.to-mp4` on an mp4 file, which is
+  skipped as the output format the file already has.
+- Start latency, five runs of `tests/perf/s161_start_latency.sh` on the
+  same machine (debug build, private D-Bus session and X server):
+  233, 102, 207, 175 and 137 ms from the daemon start to the first
+  answered `kawaro ping`; the daemon's own line says `accepting after
+  94 ms`. Before this story the listener did not answer until the probe
+  children had, and a stuck probe held it for good (the red run above).
 
 ## Out of scope
 

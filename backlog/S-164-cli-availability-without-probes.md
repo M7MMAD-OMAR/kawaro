@@ -1,6 +1,6 @@
 # S-164 The CLI does not probe for a listing
 
-Status: in progress
+Status: done
 
 ## Problem
 
@@ -41,17 +41,25 @@ constructs a probe child.
 | AC3 | `crates/engines/tests/s164_encoders_at_job.rs::a_run_obtains_the_encoder_list_before_it_converts`; `crates/cli/tests/s164_actions.rs::a_real_conversion_still_probes_the_encoders` |
 | AC4 | `crates/engines/tests/s164_encoders_at_job.rs::parsed_encoder_lists_round_trip` (proptest) |
 
-## CI evidence
+## Runs
 
 - Red run (check: `the_listing_lists_video_actions_and_never_probes` and
   `adversarial_names_are_listed_without_probing` fail on the old code
   because the listing ran the probe children; the conversion guard
   passes; windows-cross and windows-native succeed):
   https://github.com/M7MMAD-OMAR/kawaro/actions/runs/52217557346
-- Green run: recorded after the fix push
-  (https://github.com/M7MMAD-OMAR/kawaro/actions/runs/52218581667 for the
+- Green run, while CI still existed:
+  https://github.com/M7MMAD-OMAR/kawaro/actions/runs/52218581667 for the
   S-164 commit itself: the listing tests pass there, before the daemon
-  work).
+  work.
+- Green on the second machine (pc2 through kb, wt/startup, no CI any
+  more, ADR 0019, 2026-12-28): `cargo test -p kawaro-cli --test
+  s164_actions`: 3 passed, 0 failed; `cargo test -p kawaro-engines
+  --test s164_encoders_at_job`: 2 passed, 0 failed. The first engines
+  run failed once because the test's fake `ffmpeg` matched `-encoders`
+  only as the first argument, while the real probe calls
+  `-hide_banner -encoders`; the fake answers by its argv now and prints
+  the table head the parser skips.
 
 ## Out of scope
 
