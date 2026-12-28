@@ -56,6 +56,13 @@ const TARGET_STEP_DEN: u64 = 5;
 const TARGET_MIN_SIDE: u32 = 64;
 /// The most downscale rounds one target search may take (S-132).
 const TARGET_ROUNDS: u32 = 16;
+/// The most source pixels an export decodes, checked from the header before
+/// any pixel exists (S-154). A 100 MP photo converts; a crafted header
+/// claiming gigapixels is refused.
+pub const MAX_EXPORT_PIXELS: u64 = 512_000_000;
+/// The most bytes one export decode may allocate for its pixels (S-154).
+/// Best effort, like every decoder limit: a codec may allocate internally.
+pub const MAX_EXPORT_DECODE_ALLOC: u64 = 1024 * 1024 * 1024;
 
 /// `non_exhaustive` keeps room for settings and lets `lib.rs` build it with
 /// `ImageEngine::default()` without a clippy unit struct warning.
@@ -647,15 +654,112 @@ struct Loaded {
     reoriented: bool,
 }
 
+/// Why an export refuses a header (S-154).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ExportRefusal {
+    /// The pixel count does not fit the checked arithmetic.
+    PixelOverflow,
+    /// The decoded size does not fit the checked arithmetic.
+    SizeOverflow,
+    /// The header declares more pixels than the export admits. The value is
+    /// the declared pixel count.
+    TooManyPixels(u64),
+    /// The decoded pixels need more than the export allocation admits. The
+    /// value is the needed byte count.
+    TooManyBytes(u64),
+}
+
+impl ExportRefusal {
+    /// The reason of the typed input error.
+    fn reason(self) -> String {
+        match self {
+            ExportRefusal::PixelOverflow | ExportRefusal::SizeOverflow => {
+                "the source size does not fit the arithmetic".into()
+            }
+            ExportRefusal::TooManyPixels(pixels) => format!(
+                "the source has {pixels} pixels, above the export limit of {MAX_EXPORT_PIXELS} pixels"
+            ),
+            ExportRefusal::TooManyBytes(size) => format!(
+                "the source needs {size} bytes of pixels, above the export limit of {MAX_EXPORT_DECODE_ALLOC} bytes"
+            ),
+        }
+    }
+}
+
+/// The export admission of one image header (S-154): the checked pixel count
+/// when the header fits the export policy, or why it is refused.
+///
+/// The decision is a pure function of the header: both products are checked
+/// arithmetic, so it is total and overflow safe for any input. It is
+/// monotone in the pixel count: within one channel count and bit depth, an
+/// admitted header admits every header of fewer pixels.
+pub fn export_admission(
+    width: u32,
+    height: u32,
+    channels: u32,
+    bytes_per_channel: u64,
+) -> Result<u64, ExportRefusal> {
+    let pixels = u64::from(width)
+        .checked_mul(u64::from(height))
+        .ok_or(ExportRefusal::PixelOverflow)?;
+    if pixels > MAX_EXPORT_PIXELS {
+        return Err(ExportRefusal::TooManyPixels(pixels));
+    }
+    let size = u64::from(channels)
+        .checked_mul(bytes_per_channel)
+        .and_then(|per_pixel| pixels.checked_mul(per_pixel))
+        .ok_or(ExportRefusal::SizeOverflow)?;
+    if size > MAX_EXPORT_DECODE_ALLOC {
+        return Err(ExportRefusal::TooManyBytes(size));
+    }
+    Ok(pixels)
+}
+
 fn load(path: &Path) -> Result<Loaded, EngineError> {
     let input_err = |reason: String| EngineError::Input {
         path: path.to_path_buf(),
         reason,
     };
     let bytes = std::fs::read(path).map_err(|e| input_err(e.to_string()))?;
-    // The export has no limit of its own: the bytes of the file are the
-    // bytes of the source.
-    load_bytes(bytes, path, None)
+    // The export admission (S-154): the header decides before any pixel
+    // buffer exists, so a crafted header claiming gigapixels is refused
+    // instead of decoded. The reader and the refusals are the ones
+    // load_bytes uses, so the errors stay the same.
+    let reader = ImageReader::new(Cursor::new(bytes.as_slice()))
+        .with_guessed_format()
+        .map_err(|e| input_err(e.to_string()))?;
+    match reader.format() {
+        Some(ImageFormat::Avif) => {
+            return Err(input_err(
+                "AVIF decoding is not supported in this build (it needs the dav1d system library)"
+                    .into(),
+            ));
+        }
+        Some(_) => {}
+        None => return Err(input_err("not a recognised image format".into())),
+    }
+    let (width, height, channels, bytes_per_channel) = {
+        let decoder = reader
+            .into_decoder()
+            .map_err(|e| input_err(e.to_string()))?;
+        let (width, height) = decoder.dimensions();
+        let color = decoder.color_type();
+        let channels = u32::from(color.channel_count());
+        // Every ColorType of the crate is whole bytes of equal channels, so
+        // this divides exactly.
+        let bytes_per_channel = u64::from(color.bytes_per_pixel()) / u64::from(channels.max(1));
+        (width, height, channels, bytes_per_channel)
+    };
+    export_admission(width, height, channels, bytes_per_channel)
+        .map_err(|refusal| input_err(refusal.reason()))?;
+    // The decode runs under the limits of the admitted header (S-154): a
+    // decoder that reports more than the header said is refused before it
+    // allocates, and the pixel allocation is bounded.
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(width);
+    limits.max_image_height = Some(height);
+    limits.max_alloc = Some(MAX_EXPORT_DECODE_ALLOC);
+    load_bytes(bytes, path, Some(limits))
 }
 
 /// Decodes and orients bytes, with optional decoder limits.

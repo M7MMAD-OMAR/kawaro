@@ -133,3 +133,93 @@ fn s154_a_4096_squared_photo_still_converts_to_webp() {
         .unwrap();
     assert_eq!((decoded.width(), decoded.height()), (4096, 4096));
 }
+
+/// The pure admission decision, at the public surface.
+mod admission_properties {
+    use kawaro_engines::image::{
+        ExportRefusal, MAX_EXPORT_DECODE_ALLOC, MAX_EXPORT_PIXELS, export_admission,
+    };
+    use proptest::prelude::*;
+
+    #[test]
+    fn s154_the_extremes_are_decided() {
+        // Overflow of the pixel product.
+        assert_eq!(
+            export_admission(u32::MAX, u32::MAX, 4, 1),
+            Err(ExportRefusal::PixelOverflow)
+        );
+        // Exactly at the pixel cap is admitted, one pixel more is not.
+        assert_eq!(export_admission(4096, 125_000, 1, 1), Ok(512_000_000));
+        assert_eq!(
+            export_admission(1, 512_000_001, 1, 1),
+            Err(ExportRefusal::TooManyPixels(512_000_001))
+        );
+        // Exactly at the allocation cap is admitted, one byte more is not.
+        assert_eq!(export_admission(1, 128_000_000, 8, 1), Ok(128_000_000));
+        assert_eq!(
+            export_admission(1, 128_000_001, 8, 1),
+            Err(ExportRefusal::TooManyBytes(1_024_000_008))
+        );
+        // A zero channel count or a zero sample size makes an empty pixel,
+        // which is never refused on size.
+        assert_eq!(export_admission(100, 100, 0, 7), Ok(10_000));
+        assert_eq!(export_admission(100, 100, 4, 0), Ok(10_000));
+        // The 100 MP photo of the story: admitted with room to spare.
+        assert_eq!(export_admission(10_000, 10_000, 3, 1), Ok(100_000_000));
+    }
+
+    proptest! {
+        // Total and overflow safe: every header gets the decision the
+        // checked arithmetic gives, and nothing panics.
+        #[test]
+        fn s154_the_admission_is_total_and_overflow_safe(
+            width in 0u32..=u32::MAX,
+            height in 0u32..=u32::MAX,
+            channels in 0u32..=8u32,
+            bytes_per_channel in 0u64..=8u64,
+        ) {
+            let decision = export_admission(width, height, channels, bytes_per_channel);
+            match u64::from(width).checked_mul(u64::from(height)) {
+                None => prop_assert_eq!(decision, Err(ExportRefusal::PixelOverflow)),
+                Some(pixels) if pixels > MAX_EXPORT_PIXELS => {
+                    prop_assert_eq!(decision, Err(ExportRefusal::TooManyPixels(pixels)));
+                }
+                Some(pixels) => {
+                    let size = u64::from(channels)
+                        .checked_mul(bytes_per_channel)
+                        .and_then(|per_pixel| pixels.checked_mul(per_pixel));
+                    match size {
+                        None => prop_assert_eq!(decision, Err(ExportRefusal::SizeOverflow)),
+                        Some(size) if size > MAX_EXPORT_DECODE_ALLOC => {
+                            prop_assert_eq!(decision, Err(ExportRefusal::TooManyBytes(size)));
+                        }
+                        Some(_) => prop_assert!(decision.is_ok(), "{decision:?}"),
+                    }
+                }
+            }
+        }
+
+        // Monotone in the pixel count: within one channel count and bit
+        // depth, an admitted header admits every header of fewer pixels.
+        #[test]
+        fn s154_the_admission_is_monotone_in_the_pixel_count(
+            w1 in 0u32..=1_000_000u32,
+            h1 in 0u32..=1_000_000u32,
+            w2 in 0u32..=1_000_000u32,
+            h2 in 0u32..=1_000_000u32,
+            channels in 1u32..=4u32,
+            bytes_per_channel in 1u64..=2u64,
+        ) {
+            let small = u64::from(w1) * u64::from(h1);
+            let large = u64::from(w2) * u64::from(h2);
+            if large >= small
+                && export_admission(w2, h2, channels, bytes_per_channel).is_ok()
+            {
+                prop_assert!(
+                    export_admission(w1, h1, channels, bytes_per_channel).is_ok(),
+                    "admitting {large} pixels must admit {small}"
+                );
+            }
+        }
+    }
+}
