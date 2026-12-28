@@ -192,7 +192,8 @@ fn ac2_other_keys_round_trip_unchanged() {
     );
     let (c, warn) = Config::load_from(&p);
     // S-158: the unknown key is still ignored, and now it warns.
-    assert!(warn.unwrap().contains("future-key"), "{warn:?}");
+    let warn = warn.expect("an unknown key warns");
+    assert!(warn.contains("future-key"), "{warn:?}");
     let out = dir.path().join("out.toml");
     c.save_to(&out).unwrap();
     let (again, warn) = Config::load_from(&out);
