@@ -278,7 +278,7 @@ fn s163_a_tick_that_makes_the_update_ready_refreshes_once() {
     // The check is due: its 24 h gate passed before this step.
     st.check.schedule.last_check = Some(BASE - 24 * HOUR);
     let first = step(&mut st, &cfg, &Fake, None, BASE, None, &count);
-    assert_eq!(first.ticked, true, "the first step ticks");
+    assert!(first.ticked, "the first step ticks");
     assert_eq!(
         first.view.2,
         Phase::Ready("0.4.0".into()),
