@@ -126,8 +126,9 @@ fn the_ping_answers_before_the_probe_and_a_later_show_sees_the_result() {
     assert!(!fake.probed.load(Ordering::SeqCst), "the probe has not run");
 
     // AC1: a show queued now sees the cheap answer: the video cells are
-    // there.
-    let clip = dir.path().join("clip.mp4");
+    // there. Not an mp4: an action is skipped for a file already in its
+    // own output format.
+    let clip = dir.path().join("clip.mkv");
     std::fs::write(&clip, b"clip").unwrap();
     let ids = show_ids(&state, &clip);
     assert!(ids.iter().any(|id| id == "video.to-mp4"), "{ids:?}");
