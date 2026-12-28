@@ -14,7 +14,7 @@
 #![cfg(unix)]
 
 use kawaro_core::transport::{Endpoint, Stream};
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -51,12 +51,14 @@ fn fake_ffprobe(dir: &Path) {
 }
 
 /// A working FFmpeg: the real probe succeeds and the video actions stay.
+/// The encoder probe calls `-hide_banner -encoders`, so the answer keys on
+/// the flag wherever it stands and prints the table head the parser skips.
 fn fake_ffmpeg_ok(dir: &Path) {
     script(
         dir,
         "ffmpeg",
         &format!(
-            "{WAIT_AND_LOG}if [ \"$1\" = -version ]; then echo ffmpeg-version; exit 0; fi\nif [ \"$1\" = -encoders ]; then printf ' V....D libx264\\n'; exit 0; fi\nexit 1\n"
+            "{WAIT_AND_LOG}if [ \"$1\" = -version ]; then echo ffmpeg-version; exit 0; fi\ncase \" $* \" in\n  *\" -encoders \"*) printf 'Encoders:\\n ------\\n V....D libx264\\n'; exit 0;;\nesac\nexit 1\n"
         ),
     );
 }
@@ -76,7 +78,8 @@ struct Daemon {
     endpoint: Endpoint,
     go: PathBuf,
     log: PathBuf,
-    stderr: Arc<Mutex<String>>,
+    /// Everything the daemon printed, both streams.
+    output: Arc<Mutex<String>>,
 }
 
 impl Drop for Daemon {
@@ -121,32 +124,45 @@ fn start(dir: &Path, bin: &Path, broken: bool) -> Daemon {
         .env("KAWARO_S161_LOG", &log)
         .env("KAWARO_S161_GO", &go)
         .env_remove("WAYLAND_DISPLAY")
-        .stdout(Stdio::null())
+        .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
         .expect("xvfb-run starts kawarod");
-    let stderr = child.stderr.take().expect("stderr is piped");
-    let stderr_text = Arc::new(Mutex::new(String::new()));
-    {
-        let stderr_text = stderr_text.clone();
-        std::thread::spawn(move || {
-            let mut reader = BufReader::new(stderr);
-            loop {
-                let mut line = String::new();
-                match reader.read_line(&mut line) {
-                    Ok(0) | Err(_) => break,
-                    Ok(_) => stderr_text.lock().unwrap().push_str(&line),
-                }
-            }
-        });
-    }
+    // Fedora's `xvfb-run` runs the command as `"$@" 2>&1` and Debian's
+    // passes its stderr through, so both pipes feed one buffer.
+    let output = Arc::new(Mutex::new(String::new()));
+    collect(child.stdout.take().expect("stdout is piped"), &output);
+    collect(child.stderr.take().expect("stderr is piped"), &output);
     Daemon {
         child,
         endpoint,
         go,
         log,
-        stderr: stderr_text,
+        output,
     }
+}
+
+/// Appends one output stream of the daemon to `into`, line by line, until
+/// it ends. A line that is not UTF-8 is kept lossily, so one stray byte
+/// cannot silence the daemon.
+fn collect(stream: impl Read + Send + 'static, into: &Arc<Mutex<String>>) {
+    let into = Arc::clone(into);
+    std::thread::spawn(move || {
+        let mut reader = BufReader::new(stream);
+        let mut bytes = Vec::new();
+        loop {
+            bytes.clear();
+            match reader.read_until(b'\n', &mut bytes) {
+                Ok(0) => break,
+                Ok(_) => into
+                    .lock()
+                    .unwrap()
+                    .push_str(&String::from_utf8_lossy(&bytes)),
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+                Err(_) => break,
+            }
+        }
+    });
 }
 
 /// One request line out, one reply line back; `None` when no daemon
@@ -181,6 +197,29 @@ fn wait_until(what: &str, deadline: Duration, ok: impl FnMut() -> bool) {
             return;
         }
         assert!(t0.elapsed() < deadline, "{what} within {deadline:?}");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+/// What the daemon said and ran so far, so a timing failure names the step
+/// the daemon stopped at instead of only the missing line.
+fn notes(d: &Daemon) -> String {
+    let err = d.output.lock().unwrap().clone();
+    let log = std::fs::read_to_string(&d.log).unwrap_or_default();
+    format!("daemon output:\n{err}\nprobe invocations:\n{log}")
+}
+
+fn wait_probes_done(d: &Daemon) {
+    let t0 = Instant::now();
+    loop {
+        if timing_ms(&d.output.lock().unwrap(), "probes done").is_some() {
+            return;
+        }
+        assert!(
+            t0.elapsed() < PROBE_DEADLINE,
+            "the probes done line within {PROBE_DEADLINE:?}: {}",
+            notes(d)
+        );
         std::thread::sleep(Duration::from_millis(50));
     }
 }
@@ -221,7 +260,9 @@ fn ping_and_the_listing_answer_while_the_probe_child_is_stuck() {
     let dir = tempfile::tempdir().unwrap();
     let bin = dir.path().join("bin");
     std::fs::create_dir_all(&bin).unwrap();
-    let clip = dir.path().join("clip.mp4");
+    // Not an mp4: an action whose output format the file already has is
+    // skipped, and this test looks for `video.to-mp4`.
+    let clip = dir.path().join("clip.mkv");
     std::fs::write(&clip, b"clip").unwrap();
     let d = start(dir.path(), &bin, false);
 
@@ -247,11 +288,8 @@ fn ping_and_the_listing_answer_while_the_probe_child_is_stuck() {
     wait_until("the ffmpeg probe logged -encoders", PROBE_DEADLINE, || {
         std::fs::read_to_string(&d.log).is_ok_and(|t| t.contains("-encoders"))
     });
-    wait_until("the probes done line", PROBE_DEADLINE, || {
-        let err = d.stderr.lock().unwrap();
-        timing_ms(&err, "probes done").is_some()
-    });
-    let err = d.stderr.lock().unwrap().clone();
+    wait_probes_done(&d);
+    let err = d.output.lock().unwrap().clone();
     let accepting = timing_ms(&err, "accepting").expect("the accepting line");
     let probes = timing_ms(&err, "probes done").expect("the probes done line");
     assert!(
@@ -286,10 +324,7 @@ fn a_failed_probe_corrects_the_availability_after_the_answer() {
 
     // AC3: the probe fails; the correction reaches the next listing.
     std::fs::write(&d.go, b"go").unwrap();
-    wait_until("the probes done line", PROBE_DEADLINE, || {
-        let err = d.stderr.lock().unwrap();
-        timing_ms(&err, "probes done").is_some()
-    });
+    wait_probes_done(&d);
     wait_until("the video actions are gone", PROBE_DEADLINE, || {
         let ids = actions_reply(&d, &clip);
         !ids.iter().any(|id| id.starts_with("video."))
@@ -298,6 +333,6 @@ fn a_failed_probe_corrects_the_availability_after_the_answer() {
     let log = std::fs::read_to_string(&d.log).unwrap();
     assert!(log.contains("ffmpeg -version"), "{log}");
     // The accepting line is logged even when the probes took longer.
-    let err = d.stderr.lock().unwrap().clone();
+    let err = d.output.lock().unwrap().clone();
     assert!(timing_ms(&err, "accepting").is_some(), "{err}");
 }
