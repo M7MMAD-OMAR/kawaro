@@ -98,7 +98,8 @@ fn quality_is_refused_where_the_action_declares_no_quality_field() {
     let env = Env::new();
     let png = env.file("a.png", &fixture("alpha.png"));
     let p = png.to_str().unwrap();
-    let o = env.run(&["convert", "--to", "png", "--quality", "50", p]);
+    // The ICO conversion declares no options at all.
+    let o = env.run(&["convert", "--to", "ico", "--quality", "50", p]);
     assert!(
         !o.status.success(),
         "stdout: {}",
@@ -106,9 +107,8 @@ fn quality_is_refused_where_the_action_declares_no_quality_field() {
     );
     let e = stderr(&o);
     assert!(e.contains("quality"), "{e}");
-    // Without the flag the same conversion still works; the output cannot
-    // take the input's own name, so planning numbers it.
-    let o = env.run(&["convert", "--to", "png", p]);
+    // Without the flag the same conversion still works.
+    let o = env.run(&["convert", "--to", "ico", p]);
     assert!(o.status.success(), "{}", stderr(&o));
-    assert!(env.dir.path().join("a (1).png").is_file());
+    assert!(env.dir.path().join("a.ico").is_file());
 }
