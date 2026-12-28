@@ -95,7 +95,7 @@ fn the_shown_name_is_the_name_planning_writes() {
     for (suffix, ext, name) in cases {
         let act = action(suffix, ext);
         let path = dir.path().join(name);
-        let state = StageTwoState::build(&act, &[path.clone()], Lang::En, false)
+        let state = StageTwoState::build(&act, std::slice::from_ref(&path), Lang::En, false)
             .expect("the action has options");
         let want = planned(&act, &path);
         let got = predicted(&state);
@@ -132,7 +132,7 @@ proptest! {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join(&name);
         let act = action(suffix.unwrap_or_default(), ext.unwrap_or_default());
-        let state = StageTwoState::build(&act, &[path.clone()], Lang::En, false)
+        let state = StageTwoState::build(&act, std::slice::from_ref(&path), Lang::En, false)
             .expect("the action has options");
         let want = planned(&act, &path);
         let got = predicted(&state);
