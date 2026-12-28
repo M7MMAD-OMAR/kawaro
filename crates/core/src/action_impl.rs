@@ -4,7 +4,7 @@
 //! must not repeat an id. A later load may reuse an id: the new definition
 //! replaces the old one in place, which is how user files override
 //! built-in actions. A failed load leaves the registry unchanged.
-use crate::action::{ActionDef, Registry, RegistryError};
+use crate::action::{ActionDef, Registry, RegistryError, RegistryNote};
 use crate::media;
 use serde::Deserialize;
 use std::path::Path;
@@ -124,6 +124,107 @@ fn add_all<N: AsRef<str>, T: AsRef<str>>(
         reg.add_toml(name.as_ref(), text.as_ref())?;
     }
     Ok(())
+}
+
+/// Loads the directory file by file: a file that cannot be read, parsed or
+/// validated is skipped and returned as a note, so the other files still
+/// load (S-157). The one load, no repeated id rule of `add_dir` is kept per
+/// file: the first file in name order that declares an id wins, a later
+/// file that repeats it is reported and skipped whole. An id that an
+/// earlier load registered is still overridden in place, and a note makes
+/// that visible instead of shadowing it silently.
+pub(crate) fn add_dir_lenient(reg: &mut Registry, dir: &Path) -> Vec<RegistryNote> {
+    let mut notes = Vec::new();
+    let entries = match std::fs::read_dir(dir) {
+        Ok(e) => e,
+        // A missing dir is not a problem, as for `add_dir`. Any other read
+        // error is one note for the directory itself.
+        Err(e) => {
+            if e.kind() != std::io::ErrorKind::NotFound {
+                notes.push(RegistryNote {
+                    file: dir.display().to_string(),
+                    reason: e.to_string(),
+                });
+            }
+            return notes;
+        }
+    };
+    let mut paths = Vec::new();
+    for entry in entries {
+        match entry {
+            Ok(entry) => {
+                let path = entry.path();
+                if media::extension(&path) == "toml" {
+                    paths.push(path);
+                }
+            }
+            Err(e) => notes.push(RegistryNote {
+                file: dir.display().to_string(),
+                reason: e.to_string(),
+            }),
+        }
+    }
+    paths.sort();
+    // The ids this call has staged so far, and the documents to merge.
+    let mut staged_ids: Vec<String> = Vec::new();
+    let mut good: Vec<(String, String)> = Vec::new();
+    for path in paths {
+        let name = path.display().to_string();
+        let text = match std::fs::read_to_string(&path) {
+            Ok(text) => text,
+            Err(e) => {
+                notes.push(RegistryNote {
+                    file: name,
+                    reason: e.to_string(),
+                });
+                continue;
+            }
+        };
+        let mut file = Vec::new();
+        if let Err(e) = stage(&mut file, &name, &text) {
+            notes.push(RegistryNote {
+                file: name,
+                reason: e.to_string(),
+            });
+            continue;
+        }
+        if let Some(id) = file
+            .iter()
+            .find(|a| staged_ids.iter().any(|s| s == &a.id))
+            .map(|a| a.id.clone())
+        {
+            notes.push(RegistryNote {
+                file: name,
+                reason: format!("duplicate action id `{id}`"),
+            });
+            continue;
+        }
+        // `reg` still holds only what earlier loads put there, so this
+        // reports exactly the overrides of this call.
+        for a in &file {
+            if reg.get(&a.id).is_some() {
+                notes.push(RegistryNote {
+                    file: name.clone(),
+                    reason: format!("replaces the registered action `{}`", a.id),
+                });
+            }
+        }
+        staged_ids.extend(file.iter().map(|a| a.id.clone()));
+        good.push((name, text));
+    }
+    // The registry field is private to `action.rs`, so the merge goes
+    // through the public `add_toml`, as in `add_all`. Every document here
+    // passed `stage` above, so the call cannot fail; a note would keep the
+    // error visible if it ever did.
+    for (name, text) in &good {
+        if let Err(e) = reg.add_toml(name, text) {
+            notes.push(RegistryNote {
+                file: name.clone(),
+                reason: e.to_string(),
+            });
+        }
+    }
+    notes
 }
 
 pub(crate) fn builtin() -> Registry {

@@ -133,6 +133,18 @@ pub enum RegistryError {
     Io(#[from] std::io::Error),
 }
 
+/// One report of a lenient directory load (S-157): a file that was skipped
+/// with its reason, or one whose id replaced an action that an earlier load
+/// had registered, reported instead of applied silently.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RegistryNote {
+    /// The file the note is about, as the loader saw it.
+    pub file: String,
+    /// What happened: the read, parse or validation error, the repeated id,
+    /// or the replaced id.
+    pub reason: String,
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct Registry {
     actions: Vec<ActionDef>,
@@ -147,6 +159,17 @@ impl Registry {
     /// Loads every `*.toml` file in `dir`, sorted by file name. A missing dir is not an error.
     pub fn add_dir(&mut self, dir: &Path) -> Result<(), RegistryError> {
         crate::action_impl::add_dir(self, dir)
+    }
+
+    /// Loads every `*.toml` file in `dir`, sorted by file name, keeping the
+    /// good files when one is broken (S-157). A file that cannot be read,
+    /// parsed or validated, or that repeats an id an earlier file of this
+    /// call already used, is skipped whole and returned as a note with its
+    /// reason. An id that an earlier load registered is still overridden in
+    /// place, and a note says so instead of shadowing it silently. A
+    /// missing dir gives no notes. Unlike `add_dir`, the call never fails.
+    pub fn add_dir_lenient(&mut self, dir: &Path) -> Vec<RegistryNote> {
+        crate::action_impl::add_dir_lenient(self, dir)
     }
 
     /// The built-in actions shipped in the repository `actions/` folder.
