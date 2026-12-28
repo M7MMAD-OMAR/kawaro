@@ -31,15 +31,17 @@ pub enum Bound {
     AlreadyRunning,
 }
 
-/// Removes the Unix socket file when dropped (S-028b AC7); on Windows the
-/// pipe goes with its last handle, so it removes nothing. Taken from
-/// [`Listener::cleanup`] and held by the service until it returns, because
-/// the listener itself lives on a thread that never returns.
-pub struct Cleanup(Option<PathBuf>);
+/// Removes the files of a bound endpoint when dropped (S-028b AC7): the
+/// Unix socket file and, since S-153, the bind claim next to it. On
+/// Windows the pipe goes with its last handle, so it removes nothing.
+/// Taken from [`Listener::cleanup`] and held by the service until it
+/// returns, because the listener itself lives on a thread that never
+/// returns.
+pub struct Cleanup(Vec<PathBuf>);
 
 impl Drop for Cleanup {
     fn drop(&mut self) {
-        if let Some(path) = &self.0 {
+        for path in &self.0 {
             let _ = std::fs::remove_file(path);
         }
     }

@@ -218,7 +218,7 @@ impl Listener {
 
     /// The pipe goes with its last handle, so there is nothing to remove.
     pub fn cleanup(&self) -> Cleanup {
-        Cleanup(None)
+        Cleanup(Vec::new())
     }
 }
 
