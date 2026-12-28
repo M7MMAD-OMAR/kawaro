@@ -215,17 +215,20 @@ fn schedule() -> impl Strategy<Value = Vec<Op>> {
 }
 
 proptest! {
-    // No live buffer is ever handed out again, whatever the schedule: with
-    // both slots busy a frame makes none, and the pool creates exactly two
-    // slots per size.
+    // No live buffer is ever handed out again, whatever the schedule: a
+    // frame makes none only when both live slots of the current size are
+    // busy, and the pool creates exactly two slots per size. Outstanding
+    // buffers of an older size are dying: the pool keeps them until their
+    // release and builds a fresh pair, so a size change may always draw.
     #[test]
     fn s162_a_live_buffer_is_never_handed_out_again(ops in schedule()) {
         let (fake, c) = Fake::new(false);
         let mut pool = FramePool::new(fake);
         let mut size = (0u32, 0u32);
         let mut transitions = 0u32;
-        // Frames the compositor holds: (side, buffer).
-        let mut outstanding: Vec<(u32, FakeBuffer)> = Vec::new();
+        // Frames the compositor holds: (side, buffer, live). An outstanding
+        // frame is live from its draw until the next size change.
+        let mut outstanding: Vec<(u32, FakeBuffer, bool)> = Vec::new();
         for op in ops {
             match op {
                 Op::Frame(side) => {
@@ -233,25 +236,31 @@ proptest! {
                     if next != size {
                         size = next;
                         transitions += 1;
+                        for e in &mut outstanding {
+                            e.2 = false;
+                        }
                     }
-                    let live = outstanding.iter().filter(|(s, _)| *s == side).count();
+                    let live = outstanding
+                        .iter()
+                        .filter(|(s, _, l)| *s == side && *l)
+                        .count();
                     let drawn = pool.frame(next, &frame_bytes(side));
                     if live < 2 {
                         let b = drawn
                             .unwrap_or_else(|| panic!("a frame of {side} made none"))
                             .clone();
                         assert!(
-                            outstanding.iter().all(|(_, x)| x != &b),
-                            "a live buffer was handed out again"
+                            outstanding.iter().all(|(_, x, _)| x != &b),
+                            "a held buffer was handed out again"
                         );
-                        outstanding.push((side, b));
+                        outstanding.push((side, b, true));
                     } else {
-                        assert_eq!(drawn, None, "both slots busy, no third slot");
+                        assert_eq!(drawn, None, "both live slots busy, no third slot");
                     }
                 }
                 Op::Release(i) => {
                     if i < outstanding.len() {
-                        let (_, b) = outstanding.swap_remove(i);
+                        let (_, b, _) = outstanding.swap_remove(i);
                         assert!(pool.release(&b), "the pool knows its own buffer");
                     }
                 }
@@ -260,7 +269,7 @@ proptest! {
         assert_eq!(c.pools.get(), 2 * transitions, "exactly two slots per size");
         // Everything released: the next two frames take the current pair
         // without new objects.
-        while let Some((_, b)) = outstanding.pop() {
+        while let Some((_, b, _)) = outstanding.pop() {
             assert!(pool.release(&b));
         }
         if size != (0, 0) {
