@@ -10,6 +10,7 @@ tests/focus/out/
 tests/drop/out/
 tests/overlay/out/
 tests/hyprland/out/
+tests/out/
 tests/drop/kwin-input/target/
 tests/x11/x11-tool/target/
 *.msi

@@ -122,7 +122,7 @@ A new format is a TOML file in `actions/` plus a small adapter. Never put action
 - Write an ADR before any major architectural decision.
 - Tests for every engine adapter, with small test files in `tests/fixtures`.
 - Check the licence of any new library before adding it and record it in `docs/engines.md`.
-- Before anything merges, `pc2 run bun tests/run.ts all` is green on the second machine from that branch (S-170, ADR 0019). Windows is covered by the cross build scripts in `scripts/windows` on pc2 and by the maintainer's Windows machine, not by a hosted runner.
+- Before anything merges, `kb -- bun tests/run.ts all` is green on the second machine from that branch (S-170, ADR 0019). Windows is covered by the cross build scripts in `scripts/windows` on pc2 and by the maintainer's Windows machine, not by a hosted runner.
 - At every version bump run `crates/ui/tests/settings_snapshots.sh --update` (the header label follows the workspace version), then recapture `docs/screenshots/s094/A-general-*-default.png` and refresh the hashes in `docs/launch/assets.md`; `scripts/release-gates.sh` fails on a stale label.
 
 ## Agent chain (mandatory for every task)
@@ -139,22 +139,29 @@ The maintainer has delegated approvals (stories, screenshots) to the manager, so
 ### Quality gates
 
 ```
-pc2 run bun tests/run.ts all    # fmt, clippy, test, lint, site, release, e2e on pc2
+cargo fmt --all -- --check       # the only gate that may run on the workstation
+kb -- bun tests/run.ts all       # fmt, clippy, test, lint, site, release, e2e and rig on pc2
+scripts/design-lint.sh           # no hand written colours, shadows, gradients or long dashes
 ```
 
 Plus: screenshots match, the performance budget holds, UI strings in Arabic and English, a descriptive label on every interactive element, and one line in `CHANGELOG.md`.
 
-### Fast loop (owner decision 2026-10-30)
+### Fast loop (owner decision 2026-10-30, where things run rewritten 2026-12-28)
 
-Do not rerun the whole suite at every development step. Run only fmt, clippy and the tests of the touched crates or files, on the second machine; before anything merges the full `pc2 run bun tests/run.ts all` is green from that branch. The reviewer follows the same scope. Keep every real test and assertion active; fix the cause rather than suppressing warnings or skipping failures, and record infrastructure failures honestly instead of promising they cannot occur.
+Do not rerun the whole suite at every development step. In the loop run `kb test -p <crate> <name>` for the tests of the story only (about one minute warm), then `kb clippy` for the touched crates, or `kb -- bun tests/run.ts changed` for the crates that changed since main. Before anything merges, `kb -- bun tests/run.ts all` is green on pc2 from that branch, once per story (S-170, ADR 0019). The tester and the implementer follow the same scope.
+
+Publication exception (owner decision 2026-11-05): no partial main/publication pushes. Before a release pass the whole suite, both complete Windows cross stages, the compositor rig and a fresh review. Keep every real test and assertion active; fix platform availability and resource-identity checks rather than suppressing warnings or skipping failures. Record external infrastructure failures honestly instead of promising they cannot occur.
 
 ### Mutation testing
 
 Not a story gate (decision 2026-10-30: it cost hours per story). Run it outside the chain, nightly or weekly, on changed code only, with `--re` to limit mutants and `--test-tool=nextest` if it measures faster. Survivors become fix tasks and never block a push.
 
-### Running heavy work
+### Running heavy work (owner decision 2026-12-28)
 
-- Builds, tests and compositor scripts run on the second machine with `pc2 run` (S-170, ADR 0019); never run cargo on this workstation. On the second machine: `nice -n 15`, `CARGO_BUILD_JOBS=2`, `TMPDIR=$HOME/tmp-kawaro` (never fill the `/tmp` tmpfs, it is small), and every cargo command under `flock ~/kawaro-gates/cargo.lock`. On 2026-10-21 systemd-oomd killed the whole Claude app over mutant builds, and on 2026-10-30 the owner said the machine must never be loaded that hard again. Rust stories run one after another, never in parallel worktrees.
-- Put the commands in a script file and run that, because systemd-run substitutes `$` in its arguments.
-- `cargo mutants` always runs with `--in-place`, on the changed file only. Copy mode copies the 76 GB `target/` into tmpfs.
-- GUI tests run only in private compositors (`tests/hyprland/repro.sh`, the KWin scripts such as `tests/overlay/kwin.sh`), never on the live desktop.
+- Kawaro never compiles on the workstation. Its `~/.cargo/config.toml` refuses a compile inside a Kawaro checkout (`kw-rustc-guard`); on 2026-10-21, 2026-10-30 and 2026-12-28 the machine ran out of memory and took the desktop and the agent host down. Every build, test, lint, mutation run and compositor script goes to pc2 through `kb` (`kb --help`, sources in `~/.config/kb`): it pushes a snapshot of the working tree as git objects (about a second), checks it out in the warm build directory of that worktree on pc2, runs the command under hard limits (8 GB of memory, 700 percent CPU, one build at a time) and streams the log back. A lost link does not stop the build: `kb status`, `kb follow <id>`.
+- `pc2 run` is not used for Kawaro: it copies the whole tree on every call, and when pc2 is offline it runs the command on the workstation instead.
+- When pc2 is offline, stop and report. Never build locally and never poll in a loop.
+- At most two coding sub-agents at a time, each in its own worktree, each committing within ten minutes. With thirteen agents the agent host ran out of memory on 2026-12-28 and seven were lost twice.
+- `cargo fmt`, `cargo metadata`, reading and editing files stay on the workstation: they are cheap.
+- `cargo mutants` runs through kb with `--in-place`, on the changed file only, with `--test-tool=nextest` if it measures faster.
+- GUI tests run only in private compositors (`tests/hyprland/repro.sh`, the KWin scripts such as `tests/overlay/kwin.sh`), started with `kb rig`, never on the live desktop.
