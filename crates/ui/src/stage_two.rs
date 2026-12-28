@@ -28,7 +28,7 @@ use crate::saved_presets::{
 };
 use crate::{SegmentChoice, StageKind, StageOption, StagePreset};
 use kawaro_core::CancelToken;
-use kawaro_core::action::{ActionDef, OutputMode};
+use kawaro_core::action::{ActionDef, OutputMode, OutputSpec};
 use kawaro_core::i18n::Lang;
 use kawaro_core::image_geom::{self, Mode};
 use kawaro_core::image_preview::{ImagePreviewMode, ImagePreviewRequest, PreviewStamp};
@@ -1128,28 +1128,11 @@ impl StageTwoState {
         match &self.action.options {
             Some(options) => {
                 let explicit = self.explicit.borrow();
+                // One validator in core (S-159): the resolver refuses an
+                // unknown key, a wrong type, an out of range value, a non
+                // finite float and a value off the declared step, the same
+                // verdict the CLI, the MCP server and a preset get.
                 let params = options.resolve_params(&self.action.params, &explicit)?;
-                for field in &options.fields {
-                    let number = match explicit.get(field.param_key()) {
-                        Some(toml::Value::Integer(n)) => *n as f64,
-                        Some(toml::Value::Float(n)) => *n,
-                        _ => continue,
-                    };
-                    let invalid_step = field.step.filter(|s| *s > 0.).is_some_and(|step| {
-                        let steps = (number - field.min.unwrap_or(0.)) / step;
-                        (steps - steps.round()).abs() > 1e-7
-                    });
-                    if !number.is_finite() || invalid_step {
-                        return Err(OptionsError::Value {
-                            name: field.id.clone(),
-                            reason: if invalid_step {
-                                format!("expected steps of {}", field.step.unwrap())
-                            } else {
-                                "expected a finite number".into()
-                            },
-                        });
-                    }
-                }
                 Ok(ActionDef {
                     params,
                     ..self.action.clone()
@@ -1231,28 +1214,23 @@ impl StageTwoState {
         format!("\u{2068}{}\u{2069}", parts.join(", "))
     }
 
-    /// The name the output takes next to the original: the stem, the action's
-    /// suffix and its extension (or the input's). A combined action names it
-    /// after the first input.
+    /// The name the output takes next to the original. Core owns the rule
+    /// (S-160): `planned_name` is the same one the queue planning and the
+    /// MCP server use, so the shown name is the file that is written. The
+    /// last result's format replaces the action's extension while a
+    /// preview is shown. A combined action names it after the first input.
     fn output_name(&self) -> Option<String> {
-        let name = self.path.file_name()?.to_str()?;
-        let stem = Path::new(name).file_stem()?.to_str()?;
-        let extension = match self.output_format() {
-            Some(format) if !format.is_empty() => format,
-            _ => {
-                if self.action.output.ext.is_empty() {
-                    media::extension(&self.path)
-                } else {
-                    self.action.output.ext.clone()
-                }
-            }
-        };
-        let mut out = format!("{stem}{}", self.action.output.suffix);
-        if !extension.is_empty() {
-            out.push('.');
-            out.push_str(&extension);
+        if self.path.file_name().is_none() {
+            return None;
         }
-        Some(out)
+        let output = match self.output_format() {
+            Some(format) if !format.is_empty() => OutputSpec {
+                ext: format,
+                ..self.action.output.clone()
+            },
+            _ => self.action.output.clone(),
+        };
+        Some(kawaro_core::output::planned_name(&self.path, &output))
     }
 
     /// Attaches the preview scheduler to this panel (S-142). The hive calls

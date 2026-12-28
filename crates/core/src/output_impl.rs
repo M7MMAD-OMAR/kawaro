@@ -36,6 +36,19 @@ fn exists(p: &Path) -> bool {
     std::fs::symlink_metadata(p).is_ok()
 }
 
+/// The name parts planning starts from: the stem with the suffix, and the
+/// extension (the action's, or the input's when the action keeps it).
+fn base_and_ext(input: &Path, spec: &OutputSpec) -> (OsString, Option<OsString>) {
+    let mut base = input.file_stem().map(OsString::from).unwrap_or_default();
+    base.push(&spec.suffix);
+    let ext = if spec.ext.is_empty() {
+        input.extension().map(OsString::from)
+    } else {
+        Some(OsString::from(&spec.ext))
+    };
+    (base, ext)
+}
+
 /// `final_path` with an extra test for names already handed out, used by
 /// the queue planner so one job never plans the same name twice.
 pub(crate) fn final_path_with(
@@ -44,13 +57,7 @@ pub(crate) fn final_path_with(
     out_dir: &Path,
     taken: &dyn Fn(&Path) -> bool,
 ) -> PathBuf {
-    let mut base = input.file_stem().map(OsString::from).unwrap_or_default();
-    base.push(&spec.suffix);
-    let ext = if spec.ext.is_empty() {
-        input.extension().map(OsString::from)
-    } else {
-        Some(OsString::from(&spec.ext))
-    };
+    let (base, ext) = base_and_ext(input, spec);
     let name = Name {
         dir: out_dir.to_path_buf(),
         base,
@@ -60,6 +67,29 @@ pub(crate) fn final_path_with(
         .map(|n| name.with_number(n))
         .find(|c| c != input && !exists(c) && !taken(c))
         .unwrap_or_else(|| name.with_number(MAX_NUMBER))
+}
+
+/// The output name planning starts from for `input` in its own folder, as
+/// a plain name: the first candidate, or the `(1)` form when that name is
+/// the input's own. Pure: no file system access, so the destination is
+/// assumed free. `output.rs` owns the contract (S-160).
+pub(crate) fn planned_name(input: &Path, spec: &OutputSpec) -> String {
+    let (base, ext) = base_and_ext(input, spec);
+    let name = Name {
+        dir: input.parent().map(Path::to_path_buf).unwrap_or_default(),
+        base,
+        ext,
+    };
+    let first = name.with_number(0);
+    let picked = if first == input {
+        name.with_number(1)
+    } else {
+        first
+    };
+    picked
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default()
 }
 
 pub(crate) fn final_path(input: &Path, spec: &OutputSpec, out_dir: &Path) -> PathBuf {
