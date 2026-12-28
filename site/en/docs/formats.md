@@ -25,6 +25,7 @@ What the hive does for each kind of file. An action whose tool is missing does n
 | Resize to a size | built in |  |
 | Crop image | built in |  |
 | Compress to a size | built in |  |
+| Extract text from image | built in |  |
 
 ## Video
 
@@ -82,3 +83,4 @@ What the hive does for each kind of file. An action whose tool is missing does n
 | Make a fast web view PDF | qpdf |  |
 | Clean the PDF structure | qpdf |  |
 | Check the PDF and report encryption | qpdf |  |
+| Make PDF searchable | built in |  |
