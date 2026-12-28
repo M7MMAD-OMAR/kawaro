@@ -61,7 +61,10 @@ fn doctor_shows_the_unknown_key_and_the_mcp_typos() {
         text.contains("future-key"),
         "the unknown key is not named:\n{text}"
     );
-    assert!(text.contains("read_only"), "the mcp typo is not named:\n{text}");
+    assert!(
+        text.contains("read_only"),
+        "the mcp typo is not named:\n{text}"
+    );
     assert!(
         text.contains("preview_px"),
         "the mcp typo is not named:\n{text}"
