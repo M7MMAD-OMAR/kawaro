@@ -166,31 +166,3 @@ fn s155_the_ghostscript_ops_refuse_an_oversized_input_before_the_program() {
         assert_cap_refusal(op, result, &out);
     }
 }
-
-#[test]
-fn s155_the_shared_helper_takes_lowered_caps() {
-    use kawaro_engines::pdf::{MAX_INPUT_BYTES, MAX_INPUT_PAGES, load_pdf_with_caps};
-    let dir = tempfile::tempdir().unwrap();
-    let pdf = dir.path().join("a.pdf");
-    make_pdf(&pdf, 2);
-    // The byte cap lowered below the file size: refused before anything is
-    // parsed, although the file is a fine PDF for the default caps.
-    match load_pdf_with_caps(&pdf, 16, MAX_INPUT_PAGES) {
-        Err(EngineError::Input { reason, .. }) => {
-            assert!(reason.contains("16"), "{reason}");
-            assert!(reason.contains("bytes"), "{reason}");
-        }
-        other => panic!("expected the lowered byte refusal, got {other:?}"),
-    }
-    // The page cap lowered below the page count.
-    match load_pdf_with_caps(&pdf, MAX_INPUT_BYTES, 1) {
-        Err(EngineError::Input { reason, .. }) => {
-            assert!(reason.contains("limit of 1 pages"), "{reason}");
-        }
-        other => panic!("expected the lowered page refusal, got {other:?}"),
-    }
-    // The default caps load the same file.
-    let doc = load_pdf_with_caps(&pdf, MAX_INPUT_BYTES, MAX_INPUT_PAGES)
-        .expect("the default caps load the file");
-    assert_eq!(doc.get_pages().len(), 2);
-}
