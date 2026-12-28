@@ -63,7 +63,7 @@ Every release has a `SHA256SUMS` file to verify your download. Package channels 
 
 **Updates.** Kawaro checks for new versions and updates itself: Settings, Updates shows the installed version, "Check for updates" and "Update now". The command line does the same with `kawaro update`.
 
-**Linux extras.** The package adds Kawaro to the right-click menu of Dolphin, Nautilus and Nemo and starts the service with every session. Nautilus needs `nautilus-python` (Fedora) or `python3-nautilus` (Ubuntu). Opening from the clipboard needs `wl-clipboard` on Wayland or `xclip` on X11.
+**Linux extras.** The package adds Kawaro to the right-click menu of Dolphin, Nautilus and Nemo and starts the service with every session. Nautilus needs `nautilus-python` (Fedora) or `python3-nautilus` (Ubuntu). Thunar is supported too, through `./scripts/install.sh` (a package never edits Thunar's menu file). Opening from the clipboard needs `wl-clipboard` on Wayland or `xclip` on X11.
 
 **From source** (Rust 1.85 or newer, Linux):
 
@@ -87,7 +87,7 @@ cd kawaro
 | X11 | Tested only in a private virtual X server with xfwm4 | Real GNOME/KDE X11 desktops and file-manager drag sources remain unverified |
 | macOS | Not supported | No runtime acceptance |
 
-S-138 whole-output far coverage and final position remain unverified. Fresh under-150 ms show/preview timing, IME, physical hotplug, legacy Hyprlang runtime and separate compositor Closed injection remain unverified. Bare Alt is not a supported GNOME/KDE portal shortcut; use a supported chord such as Super+Z.
+The open checks and their evidence are tracked in [docs/PLAN.md](docs/PLAN.md). Bare Alt alone is not a supported GNOME or KDE portal shortcut; use a supported chord such as Super+Z.
 
 ## Windows
 
@@ -115,7 +115,7 @@ To show the hive while you drag a file, bind `kawaro drop` to a shortcut,
 Super+Z by default; GNOME, KDE and Hyprland steps are in
 [Drop shortcut](docs/drop-shortcut.md).
 
-DropFirst is the default; an existing saved choose-during-drag preference is preserved. The customization preview is a source draft, not rendered output. On Hyprland, `kawaro doctor --repair` updates only the generated owned binding file, which must be sourced by your active configuration. Custom legacy Kawaro sections need equivalent S-140 updates manually; foreign bindings are not edited. See the [release notes](docs/release-notes-0.5.1.md) for optional system engines (qpdf is not downloaded) and validation limits.
+DropFirst is the default: drop the files, then choose; a saved choose-during-drag preference is preserved. See the [release notes](docs/release-notes-0.5.1.md) for the customization preview limits, `kawaro doctor --repair` on Hyprland, optional system engines (qpdf is not downloaded) and validation limits.
 
 ## Settings
 
@@ -142,7 +142,7 @@ Kawaro is free and built in the open. If it helps you, you can support its devel
 
 ## Distribution and signing
 
-Current release: 0.5.1. This source is the candidate release cut, not a verified published tag; public packages remain 0.5.0 until publication is complete. apt and Scoop are live and update on every release. The WinGet package (`Sbarah.Kawaro`) passed all automated checks and waits for a volunteer moderator since 2026-10-27, so it is not installable yet. AUR and COPR wait for accounts that only a person can create. The maintainer has no code signing certificate available, so the Windows build stays self-signed and SmartScreen warns; the Microsoft Store and SignPath are parked, not planned for now. Details: [distribution status](docs/distribution-status.md) and the [code signing policy](CODE_SIGNING_POLICY.md).
+Current release: 0.5.1. apt and Scoop serve it and update on every release. The WinGet package (`Sbarah.Kawaro`) is in review as [winget-pkgs#462805](https://github.com/microsoft/winget-pkgs/pull/462805), labeled Needs-Attention since 2026-12-13: the moderator asked for a public privacy policy URL and a manifest PrivacyUrl, the fix is in progress, and the package is not installable until the pull request merges. AUR and COPR wait for accounts that only a person can create. The maintainer has no code signing certificate available, so the Windows build stays self-signed and SmartScreen warns; the Microsoft Store and SignPath are parked, not planned for now. Details: [distribution status](docs/distribution-status.md) and the [code signing policy](CODE_SIGNING_POLICY.md).
 
 ## License
 
