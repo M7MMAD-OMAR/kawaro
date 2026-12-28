@@ -157,11 +157,16 @@ mod admission_properties {
             export_admission(1, 512_000_001, 1, 1),
             Err(ExportRefusal::TooManyPixels(512_000_001))
         );
-        // Exactly at the allocation cap is admitted, one byte more is not.
-        assert_eq!(export_admission(1, 128_000_000, 8, 1), Ok(128_000_000));
+        // Exactly at the allocation cap is admitted, one pixel (eight
+        // bytes) more is not. The cap is one GiB.
+        let at_cap_pixels = (MAX_EXPORT_DECODE_ALLOC / 8) as u32;
         assert_eq!(
-            export_admission(1, 128_000_001, 8, 1),
-            Err(ExportRefusal::TooManyBytes(1_024_000_008))
+            export_admission(1, at_cap_pixels, 8, 1),
+            Ok(u64::from(at_cap_pixels))
+        );
+        assert_eq!(
+            export_admission(1, at_cap_pixels + 1, 8, 1),
+            Err(ExportRefusal::TooManyBytes(MAX_EXPORT_DECODE_ALLOC + 8))
         );
         // A zero channel count or a zero sample size makes an empty pixel,
         // which is never refused on size.
