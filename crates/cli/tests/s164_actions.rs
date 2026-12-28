@@ -38,10 +38,7 @@ impl Env {
             .env("XDG_CONFIG_HOME", self.dir.path().join("cfg"))
             .env("XDG_RUNTIME_DIR", self.dir.path())
             .env("LANG", "en_US.UTF-8")
-            .env(
-                "PATH",
-                format!("{}:/usr/bin:/bin", self.bin.display()),
-            );
+            .env("PATH", format!("{}:/usr/bin:/bin", self.bin.display()));
         c
     }
 

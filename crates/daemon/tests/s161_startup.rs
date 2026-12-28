@@ -198,8 +198,11 @@ fn timing_ms(stderr: &str, what: &str) -> Option<u128> {
 
 fn actions_reply(d: &Daemon, clip: &Path) -> Vec<String> {
     let files = serde_json::to_string(&[clip]).unwrap();
-    let reply = send_line(&d.endpoint, &format!("{{\"cmd\":\"actions\",\"files\":{files}}}"))
-        .expect("the action listing answers");
+    let reply = send_line(
+        &d.endpoint,
+        &format!("{{\"cmd\":\"actions\",\"files\":{files}}}"),
+    )
+    .expect("the action listing answers");
     let v: serde_json::Value = serde_json::from_str(reply.trim()).expect("a valid reply");
     v["actions"]
         .as_array()
@@ -251,7 +254,10 @@ fn ping_and_the_listing_answer_while_the_probe_child_is_stuck() {
     let err = d.stderr.lock().unwrap().clone();
     let accepting = timing_ms(&err, "accepting").expect("the accepting line");
     let probes = timing_ms(&err, "probes done").expect("the probes done line");
-    assert!(accepting <= probes, "monotonic from one start: {accepting} > {probes}");
+    assert!(
+        accepting <= probes,
+        "monotonic from one start: {accepting} > {probes}"
+    );
 
     // AC3: the probe verified the fake, so the listing still offers it.
     let ids = actions_reply(&d, &clip);
