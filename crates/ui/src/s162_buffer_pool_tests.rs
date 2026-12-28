@@ -101,6 +101,7 @@ fn s162_frames_of_one_size_create_two_pools_and_two_buffers() {
     assert!(pool.release(first));
     let third = pool.frame((8, 8), &frame_bytes(8)).unwrap();
     assert_eq!(third, first, "the released slot takes the next frame");
+    assert_eq!(third.0, first.0, "the same slot id comes back");
     assert_eq!(c.pools.get(), 2);
     assert_eq!(c.buffers.get(), 2, "no new object for a reused slot");
     assert_eq!(c.destroyed.get(), 0);
@@ -239,7 +240,7 @@ proptest! {
                         let b = drawn
                             .unwrap_or_else(|| panic!("a frame of {side} made none"));
                         assert!(
-                            outstanding.iter().all(|(_, x)| *x != b),
+                            outstanding.iter().all(|(_, x)| x != b),
                             "a live buffer was handed out again"
                         );
                         outstanding.push((side, b.clone()));

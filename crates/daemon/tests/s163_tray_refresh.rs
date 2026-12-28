@@ -135,9 +135,11 @@ mod update_sys {
 }
 
 use std::cell::Cell;
+use std::path::{Path, PathBuf};
 
 use kawaro_core::config::Config;
 use kawaro_core::paths::Os;
+use kawaro_core::update::apply::RETRY_INTERVAL;
 use kawaro_core::update::fetch::{FetchError, Fetcher};
 use kawaro_core::update::policy::Platform;
 use proptest::prelude::*;
@@ -150,8 +152,8 @@ use notify::UpdateKind;
 
 const BASE: u64 = 1_800_000_000;
 const HOUR: u64 = 3600;
-/// The poll step of the update thread (`kawaro_core::update::apply`).
-const POLL: u64 = 30;
+/// The poll step of the update thread, pinned to the real constant.
+const POLL: u64 = RETRY_INTERVAL.as_secs();
 
 /// Serves the S-054b fixtures: manifest, signature and the right bytes.
 struct Fake;
@@ -262,6 +264,7 @@ fn s163_a_job_or_hive_change_refreshes_exactly_once() {
     assert_eq!(count.get(), 2, "no redraw while nothing changed");
     // The hive opens: one redraw.
     st.hive_open = true;
+    shown = Some(s.view);
     let s = step(&mut st, &cfg, &Fake, last, BASE + 180, shown, &count);
     assert_eq!(count.get(), 3, "one redraw for the hive change");
     assert_eq!(s.view, (2, true, Phase::Idle));
@@ -330,7 +333,7 @@ proptest! {
     fn s163_next_deadline_is_total_and_monotone(
         last in proptest::option::of(0u64..u64::MAX),
         now in 0u64..u64::MAX,
-        ready in proptest::bool::Any,
+        ready in proptest::bool::ANY,
     ) {
         let d = next_deadline(last, now, ready);
         prop_assert!(d >= now, "the deadline is never in the past");
