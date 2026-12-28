@@ -264,9 +264,8 @@ fn peer_uid(stream: &UnixStream) -> Option<u32> {
     use std::os::unix::io::{AsRawFd, FromRawFd};
     // SAFETY: the fd is owned by `stream`, which outlives this call, and
     // the view is never dropped as a `File`, so it is never closed.
-    let view = std::mem::ManuallyDrop::new(unsafe {
-        std::fs::File::from_raw_fd(stream.as_raw_fd())
-    });
+    let view =
+        std::mem::ManuallyDrop::new(unsafe { std::fs::File::from_raw_fd(stream.as_raw_fd()) });
     view.metadata().ok().map(|meta| meta.uid())
 }
 
