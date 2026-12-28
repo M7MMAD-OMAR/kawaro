@@ -43,7 +43,9 @@ def make_copy(name, tag=False):
     ign = shutil.ignore_patterns("pagefind", "target", ".git", "__pycache__")
     for d in ("site", "scripts", "design", "docs", "actions"):
         shutil.copytree(REPO / d, dst / d, ignore=ign)
-    for f in ["CHANGELOG.md", "Cargo.toml", "Cargo.lock"] + [p.name for p in REPO.glob("README*.md")]:
+    for f in (["CHANGELOG.md", "Cargo.toml", "Cargo.lock"]
+              + [p.name for p in REPO.glob("README*.md")]
+              + [p.name for p in REPO.glob("PRIVACY*.md")]):  # the privacy page source (S-167)
         if (REPO / f).exists():
             shutil.copy(REPO / f, dst / f)
     sh(["git", "init", "-q"], dst, check=True)
