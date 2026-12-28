@@ -84,7 +84,24 @@ S-096: the hive explains why a file has no actions.
 
 ## Red / green CI evidence
 
-- Red run (tests fail on the old code): to be filled after the run.
+- Red run (tests fail on the old code):
+  https://github.com/M7MMAD-OMAR/kawaro/actions/runs/52215381714
+  In its `check` job, `cargo test --workspace` stopped at the first failing
+  binary, `kawaro-cli --test s157_doctor_actions`, where
+  `doctor_prints_the_failing_user_action_file` and
+  `actions_still_lists_the_good_user_action_next_to_a_broken_one` both
+  panicked on the old code (conclusions: check failure, windows-native
+  failure, windows-cross success; the native job also failed the core
+  tests of S-158 on the same commit). `cargo test --workspace` runs the
+  test binaries one at a time and stops at the first failure, so the
+  daemon and MCP tests of this story never ran in that job. They were
+  proven red on the second machine with the pc2 gate script, against the
+  same red commit (tests only, no implementation):
+  `kawaro-daemon --test s157_lenient_registry`: 2 of 3 failed, and the
+  third was a needle that also matched the old line; the needle was
+  tightened and the rerun on the old code fails all 3.
+  `kawaro-mcp --test s157_lenient_registry`: the one test failed, with the
+  old `ignoring user actions` line on stderr.
 - Green run (all three jobs pass): to be filled after the run.
 
 ## Out of scope

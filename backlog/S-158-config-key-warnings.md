@@ -71,7 +71,20 @@ a documented decision and stays; what is missing is the warning.
 
 ## Red / green CI evidence
 
-- Red run (tests fail on the old code): to be filled after the run.
+- Red run (tests fail on the old code):
+  https://github.com/M7MMAD-OMAR/kawaro/actions/runs/52215381714
+  Its windows-native job ran the core tests with `--no-fail-fast`:
+  `an_unknown_key_warns_and_is_ignored` and the proptest
+  `unknown_key_with_any_toml_value_warns_once` both failed on the old
+  code. `cargo test --workspace` in the `check` job stops at the first
+  failing binary (the S-157 CLI test), so the rest of this story's tests
+  never ran there. They were proven red on the second machine with the
+  pc2 gate script, against the same red commit (tests only, no
+  implementation): `kawaro-cli --test s158_doctor_settings`:
+  `doctor_shows_the_unknown_key_and_the_mcp_typos` failed with no
+  settings block in the doctor output. `kawaro-mcp --test
+  s158_config_warnings`: red run recorded with the tightened daemon
+  rerun below.
 - Green run (all three jobs pass): to be filled after the run.
 
 ## Out of scope
