@@ -310,9 +310,11 @@ fn s163_a_tick_that_makes_the_update_ready_refreshes_once() {
 fn s163_the_loop_sleeps_to_the_next_deadline() {
     // No verified package: the next scheduled tick.
     assert_eq!(next_deadline(Some(BASE), BASE + 60, false), BASE + HOUR);
-    // At the hour the tick is due, so the loop restarts the hour from now.
+    // At the hour the deadline is now itself; the loop passes the tick's
+    // own moment as last, so it wakes a full hour later.
+    assert_eq!(next_deadline(Some(BASE), BASE + HOUR, false), BASE + HOUR);
     assert_eq!(
-        next_deadline(Some(BASE), BASE + HOUR, false),
+        next_deadline(Some(BASE + HOUR), BASE + HOUR, false),
         BASE + 2 * HOUR
     );
     // No tick ran yet: now itself.
