@@ -44,62 +44,143 @@ impl Default for Config {
     }
 }
 
+/// The keys of the `[mcp]` table (S-121). Anything else in the table warns
+/// as unknown and is still ignored (S-158).
+const KNOWN_KEYS: &[&str] = &[
+    "enabled",
+    "read_only",
+    "allowed_roots",
+    "max_files",
+    "audit",
+    "preview_px",
+    "audit_path",
+];
+
+/// What a TOML value is, for a warning line (S-158).
+fn found(v: &toml::Value) -> String {
+    match v {
+        toml::Value::String(s) => format!("the string {s:?}"),
+        toml::Value::Integer(n) => format!("the integer {n}"),
+        toml::Value::Float(f) => format!("the float {f}"),
+        toml::Value::Boolean(b) => format!("the boolean {b}"),
+        toml::Value::Datetime(_) => String::from("a datetime"),
+        toml::Value::Array(_) => String::from("an array"),
+        toml::Value::Table(_) => String::from("a table"),
+    }
+}
+
+/// One warning line for `key`, which should have been `expected` (S-158).
+fn wrong_type(key: &str, expected: &str, v: &toml::Value) -> String {
+    format!("[mcp] {key}: expected {expected}, found {}", found(v))
+}
+
 impl Config {
+    /// Reads the `[mcp]` table and collects one warning per key that is
+    /// present but not usable (S-158): a key of the wrong type, a value
+    /// outside its range, or an unknown key. Every parsed value stays what
+    /// it was before the warnings existed.
+    pub fn from_table_with_warnings(t: &toml::Table) -> (Self, Vec<String>) {
+        let mut config = Self::default();
+        let mut warnings = Vec::new();
+        let Some(mcp) = t.get("mcp") else {
+            return (config, warnings);
+        };
+        let Some(mcp) = mcp.as_table() else {
+            warnings.push(format!("[mcp]: expected a table, found {}", found(mcp)));
+            return (config, warnings);
+        };
+        for key in mcp.keys() {
+            if !KNOWN_KEYS.contains(&key.as_str()) {
+                warnings.push(format!("[mcp] {key}: unknown key, ignored"));
+            }
+        }
+        for (key, field) in [
+            ("enabled", &mut config.enabled),
+            ("read_only", &mut config.read_only),
+            ("audit", &mut config.audit),
+        ] {
+            if let Some(v) = mcp.get(key) {
+                match v.as_bool() {
+                    Some(b) => *field = b,
+                    None => warnings.push(wrong_type(key, "a boolean", v)),
+                }
+            }
+        }
+        if let Some(v) = mcp.get("allowed_roots") {
+            match v.as_array() {
+                Some(list) => {
+                    config.allowed_roots = list
+                        .iter()
+                        .filter_map(toml::Value::as_str)
+                        .filter(|s| !s.is_empty())
+                        .map(PathBuf::from)
+                        .collect();
+                    if list.iter().any(|v| v.as_str().is_none()) {
+                        warnings.push(wrong_type("allowed_roots", "an array of strings", v));
+                    }
+                }
+                None => warnings.push(wrong_type("allowed_roots", "an array of strings", v)),
+            }
+        }
+        if let Some(v) = mcp.get("max_files") {
+            match v.as_integer() {
+                Some(n) if n > 0 => config.max_files = usize::try_from(n).unwrap_or(usize::MAX),
+                _ => warnings.push(wrong_type("max_files", "a positive integer", v)),
+            }
+        }
+        if let Some(v) = mcp.get("preview_px") {
+            match v.as_integer() {
+                Some(n) if n > 0 => config.preview_px = u32::try_from(n).unwrap_or(u32::MAX),
+                _ => warnings.push(wrong_type("preview_px", "a positive integer", v)),
+            }
+        }
+        if let Some(v) = mcp.get("audit_path") {
+            match v.as_str() {
+                Some(s) if !s.is_empty() => config.audit_path = Some(PathBuf::from(s)),
+                _ => warnings.push(wrong_type("audit_path", "a non-empty string", v)),
+            }
+        }
+        (config, warnings)
+    }
+
     /// Reads the `[mcp]` table. The keys are the snake case names of the
     /// contract (S-121): no aliases, so the file and the ADR agree. Unknown
-    /// keys and missing keys keep the defaults, and a key of the wrong type
-    /// is ignored.
+    /// keys and missing keys keep the defaults, a key of the wrong type is
+    /// ignored, and each of those warns (S-158).
     pub fn from_table(t: &toml::Table) -> Self {
-        let mut config = Self::default();
-        let Some(mcp) = t.get("mcp").and_then(toml::Value::as_table) else {
-            return config;
-        };
-        if let Some(v) = mcp.get("enabled").and_then(toml::Value::as_bool) {
-            config.enabled = v;
+        Self::from_table_with_warnings(t).0
+    }
+
+    /// Reads a config.toml file, with one line per warning (S-158). A
+    /// missing file is the defaults without a warning; an unreadable or
+    /// broken one is the defaults plus one warning.
+    pub fn from_file_with_warnings(path: &Path) -> (Self, Vec<String>) {
+        match std::fs::read_to_string(path) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Self::default(), Vec::new()),
+            Err(e) => (Self::default(), vec![format!("{}: {e}", path.display())]),
+            Ok(text) => match toml::from_str::<toml::Table>(&text) {
+                Ok(table) => {
+                    let (config, warnings) = Self::from_table_with_warnings(&table);
+                    (
+                        config,
+                        warnings
+                            .into_iter()
+                            .map(|w| format!("{}: {w}", path.display()))
+                            .collect(),
+                    )
+                }
+                Err(e) => (Self::default(), vec![format!("{}: {e}", path.display())]),
+            },
         }
-        if let Some(v) = mcp.get("read_only").and_then(toml::Value::as_bool) {
-            config.read_only = v;
-        }
-        if let Some(v) = mcp.get("allowed_roots").and_then(toml::Value::as_array) {
-            config.allowed_roots = v
-                .iter()
-                .filter_map(toml::Value::as_str)
-                .filter(|s| !s.is_empty())
-                .map(PathBuf::from)
-                .collect();
-        }
-        if let Some(v) = mcp.get("max_files").and_then(toml::Value::as_integer)
-            && v > 0
-        {
-            config.max_files = usize::try_from(v).unwrap_or(usize::MAX);
-        }
-        if let Some(v) = mcp.get("audit").and_then(toml::Value::as_bool) {
-            config.audit = v;
-        }
-        if let Some(v) = mcp.get("preview_px").and_then(toml::Value::as_integer)
-            && v > 0
-        {
-            config.preview_px = u32::try_from(v).unwrap_or(u32::MAX);
-        }
-        if let Some(v) = mcp.get("audit_path").and_then(toml::Value::as_str)
-            && !v.is_empty()
-        {
-            config.audit_path = Some(PathBuf::from(v));
-        }
-        config
     }
 
     /// Reads a config.toml file. A missing file is the defaults without a
-    /// warning; an unreadable or broken one is the defaults plus a warning.
+    /// warning; an unreadable, broken or mistyped one is the values plus
+    /// the warnings joined in the one warning string (S-158).
     pub fn from_file(path: &Path) -> (Self, Option<String>) {
-        match std::fs::read_to_string(path) {
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Self::default(), None),
-            Err(e) => (Self::default(), Some(format!("{}: {e}", path.display()))),
-            Ok(text) => match toml::from_str::<toml::Table>(&text) {
-                Ok(table) => (Self::from_table(&table), None),
-                Err(e) => (Self::default(), Some(format!("{}: {e}", path.display()))),
-            },
-        }
+        let (config, warnings) = Self::from_file_with_warnings(path);
+        let joined = warnings.join("\n");
+        (config, (!joined.is_empty()).then_some(joined))
     }
 
     /// The user's config.toml.

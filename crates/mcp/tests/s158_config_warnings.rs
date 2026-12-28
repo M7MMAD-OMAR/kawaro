@@ -53,6 +53,57 @@ fn from_table_still_parses_a_broken_table_to_the_defaults() {
     assert_eq!(c, Config::default());
 }
 
+#[test]
+fn from_table_with_warnings_names_the_key_and_the_expected_type() {
+    let table: toml::Table = toml::from_str(
+        "[mcp]\nread_only = \"true\"\npreview_px = \"512\"\nmax_files = 0\nnope = 1\n",
+    )
+    .unwrap();
+    let (c, warnings) = Config::from_table_with_warnings(&table);
+    // Every parsed value stays the default.
+    assert_eq!(c, Config::default());
+    assert_eq!(warnings.len(), 4, "{warnings:?}");
+    let joined = warnings.join("\n");
+    for needle in [
+        "read_only",
+        "boolean",
+        "preview_px",
+        "integer",
+        "max_files",
+        "nope",
+    ] {
+        assert!(joined.contains(needle), "{needle} missing from: {joined}");
+    }
+}
+
+#[test]
+fn from_table_with_warnings_is_empty_for_a_valid_and_an_empty_table() {
+    let table: toml::Table = toml::from_str(
+        "[mcp]\nenabled = true\nread_only = false\nallowed_roots = [\"/tmp\"]\nmax_files = 5\naudit = false\npreview_px = 1024\naudit_path = \"a.jsonl\"\n",
+    )
+    .unwrap();
+    let (c, warnings) = Config::from_table_with_warnings(&table);
+    assert!(warnings.is_empty(), "{warnings:?}");
+    assert_eq!(c.max_files, 5);
+    assert_eq!(c.preview_px, 1024);
+    let (_, warnings) = Config::from_table_with_warnings(&toml::Table::new());
+    assert!(warnings.is_empty());
+}
+
+#[test]
+fn from_file_with_warnings_returns_the_lines_without_printing() {
+    let dir = tempfile::tempdir().unwrap();
+    let p = dir.path().join("config.toml");
+    std::fs::write(&p, "[mcp]\nread_only = \"true\"\n").unwrap();
+    let (c, warnings) = Config::from_file_with_warnings(&p);
+    assert!(c.read_only, "the default stands");
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert!(warnings[0].contains("config.toml"), "{warnings:?}");
+    assert!(warnings[0].contains("read_only"), "{warnings:?}");
+    let (_, warnings) = Config::from_file_with_warnings(&dir.path().join("none.toml"));
+    assert!(warnings.is_empty());
+}
+
 /// One arbitrary TOML value: scalars plus a small array of strings.
 fn any_toml_value() -> impl proptest::strategy::Strategy<Value = toml::Value> {
     use proptest::prelude::*;

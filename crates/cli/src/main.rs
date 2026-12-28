@@ -924,12 +924,38 @@ fn doctor() {
             out!("  {}: {}", note.file, note.reason);
         }
     }
+    // S-158: the settings keys that were read but not used, one line per key.
+    out!("settings");
+    let warnings = settings_warnings();
+    if warnings.is_empty() {
+        out!("  ok");
+    } else {
+        for w in warnings {
+            out!("  {w}");
+        }
+    }
     let ocr = kawaro_engines::ocr::OcrEngine::discover();
     let reports = capabilities::evaluate(&reg, &all_engines, &ocr);
     let lang = Lang::detect();
     for line in capabilities::format_unavailable(&reports, lang) {
         out!("{line}");
     }
+}
+
+/// The settings warnings of the user's config.toml (S-158): the unknown top
+/// level keys from kawaro-core and the unusable `[mcp]` keys from the MCP
+/// config, one line each, with the file path.
+fn settings_warnings() -> Vec<String> {
+    let mut lines = Vec::new();
+    if let Some(path) = kawaro_core::config::Config::path() {
+        let (_, warnings) = kawaro_core::config::Config::load_from_with_warnings(&path);
+        lines.extend(warnings);
+    }
+    if let Some(path) = kawaro_mcp::Config::default_path() {
+        let (_, warnings) = kawaro_mcp::Config::from_file_with_warnings(&path);
+        lines.extend(warnings);
+    }
+    lines
 }
 
 /// Asks the running daemon to reload its settings, its actions and its engine
