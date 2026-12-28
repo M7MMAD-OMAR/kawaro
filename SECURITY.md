@@ -1,3 +1,5 @@
+[English](SECURITY.md) | [العربية](SECURITY.ar.md)
+
 # Security
 
 Kawaro processes files only on your machine. It opens no network
@@ -10,8 +12,9 @@ other machines (`PIPE_REJECT_REMOTE_CLIENTS`), and the client refuses to send
 anything to a pipe whose server runs as another user.
 Another local user who creates the pipe name first can stop the daemon from
 starting (a local denial of service, tracked for S-045). The Windows build is
-not released yet and these protections are not verified on a live Windows
-system until S-052.
+shipped and was checked in a Windows 11 virtual machine, but these pipe
+protections are not yet verified on a live Windows system (the S-052 live
+checklist).
 
 
 ## Reporting a vulnerability

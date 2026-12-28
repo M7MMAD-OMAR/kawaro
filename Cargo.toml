@@ -7,7 +7,7 @@ version = "0.5.1"
 edition = "2024"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/M7MMAD-OMAR/kawaro"
-rust-version = "1.85"
+rust-version = "1.88"
 
 [workspace.dependencies]
 kawaro-core = { path = "crates/core" }
