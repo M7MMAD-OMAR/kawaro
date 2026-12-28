@@ -582,9 +582,12 @@ fn registry() -> Registry {
 }
 
 fn available_ids() -> Vec<String> {
+    // S-164: the listing answers from the program lookup only, so the
+    // FFmpeg probe children never run here. A real job probes through
+    // `Engine::run` and `engine_for`.
     engines()
         .iter()
-        .filter(|e| e.available())
+        .filter(|e| e.cheap_available())
         .map(|e| e.id().to_string())
         .collect()
 }

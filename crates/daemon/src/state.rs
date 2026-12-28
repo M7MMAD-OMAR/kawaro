@@ -130,7 +130,11 @@ pub fn load_registry() -> Registry {
 impl State {
     pub fn new(config: Config, engines: &[Arc<dyn Engine>]) -> Self {
         let ocr = OcrEngine::default();
-        let available = available_ids(engines);
+        // S-161: the startup availability is the cheap lookup only, so the
+        // daemon answers before any child probe runs. A found program
+        // counts as available until the real probe says otherwise
+        // (`publish_probe_results`).
+        let available = cheap_available_ids(engines);
         Self {
             lang: config.lang(),
             config,
@@ -195,6 +199,14 @@ impl State {
         OcrmypdfEngine::default().warm_version_probe();
     }
 
+    /// Publishes the real probe results to the stored availability
+    /// (S-161). The background probe thread calls this once the engine
+    /// caches are warm, so the same recompute a config reload uses answers
+    /// without running a child here.
+    pub fn publish_probe_results(&mut self) {
+        self.available = available_ids(&self.engines);
+    }
+
     pub fn matching(&self, files: &[PathBuf]) -> Vec<ActionDef> {
         let paths: Vec<&Path> = files.iter().map(PathBuf::as_path).collect();
         let ok = |e: &str| self.available.iter().any(|a| a == e);
@@ -245,6 +257,17 @@ fn available_ids(engines: &[Arc<dyn Engine>]) -> Vec<String> {
     engines
         .iter()
         .filter(|engine| engine.available())
+        .map(|engine| engine.id().to_string())
+        .collect()
+}
+
+/// The ids of the engines whose program the lookup finds, without running
+/// any child (S-161). The startup path uses this; the real probe answers
+/// follow through [`State::publish_probe_results`].
+fn cheap_available_ids(engines: &[Arc<dyn Engine>]) -> Vec<String> {
+    engines
+        .iter()
+        .filter(|engine| engine.cheap_available())
         .map(|engine| engine.id().to_string())
         .collect()
 }

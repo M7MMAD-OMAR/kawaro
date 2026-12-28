@@ -200,6 +200,14 @@ impl Engine for FfmpegEngine {
         self.encoders().is_some()
     }
 
+    /// Availability without a child probe (S-161): both programs found by
+    /// the lookup. A found program counts as available until the encoder
+    /// probe says otherwise, so the daemon start and the CLI listing never
+    /// wait for `ffmpeg -encoders`.
+    fn cheap_available(&self) -> bool {
+        locate::find(Program::Ffmpeg).is_some() && locate::find(Program::Ffprobe).is_some()
+    }
+
     /// Looks both programs up again, so an FFmpeg installed after the
     /// daemon started is seen (S-145). No child runs here.
     fn refresh(&self) {

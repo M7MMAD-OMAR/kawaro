@@ -156,6 +156,20 @@ pub trait Engine: Send + Sync {
         true
     }
 
+    /// Availability from the program lookup alone, without running any
+    /// child process (S-161). The daemon start and the CLI listing answer
+    /// their callers with this, so a probe can never delay them: a found
+    /// program counts as available until the real probe says otherwise,
+    /// and the probe result follows on the daemon's background probe
+    /// thread.
+    ///
+    /// The default is [`Engine::available`], which for every built in
+    /// engine is a lookup. Only an engine whose availability needs a real
+    /// probe overrides this.
+    fn cheap_available(&self) -> bool {
+        self.available()
+    }
+
     /// Re-runs the program lookup of this engine, so a tool that was
     /// installed after the daemon started is seen without a restart (S-145).
     ///
