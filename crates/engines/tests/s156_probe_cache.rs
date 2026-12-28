@@ -11,7 +11,7 @@ use kawaro_core::unsupported::UnavailableReason;
 #[cfg(unix)]
 use kawaro_engines::ocr::OcrEngine;
 #[cfg(unix)]
-use std::path::{Path, PathBuf};
+use std::path::Path;
 #[cfg(unix)]
 use std::time::Duration;
 
