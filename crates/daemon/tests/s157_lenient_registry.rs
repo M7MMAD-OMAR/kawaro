@@ -37,8 +37,10 @@ fn load_registry_keeps_the_good_user_files_when_one_is_broken() {
 #[test]
 fn load_registry_reports_each_skipped_file_with_its_path() {
     let body = load_registry_body();
+    // The per file line, spelled as the format string writes it. The old
+    // whole directory line (`user actions: {e}`) must not match.
     assert!(
-        body.contains("user actions: "),
+        body.contains("user actions: {}: {}"),
         "each skipped file needs its own stderr line with path and reason (S-157):\n{body}"
     );
 }
