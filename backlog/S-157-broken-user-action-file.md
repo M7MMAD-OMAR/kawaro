@@ -1,6 +1,6 @@
 # S-157: one broken user action file must not remove the others
 
-Status: in progress (source implemented on the wt/registry branch; CI evidence below)
+Status: done
 Date: 2026-12-28
 
 ## Story
@@ -82,7 +82,7 @@ S-096: the hive explains why a file has no actions.
 | AC6 | crates/mcp/tests/s157_lenient_registry.rs | integration (serve) |
 | AC7 | crates/cli/tests/s157_doctor_actions.rs | end to end (binary) |
 
-## Red / green CI evidence
+## Red and green evidence
 
 - Red run (tests fail on the old code):
   https://github.com/M7MMAD-OMAR/kawaro/actions/runs/52215381714
@@ -102,7 +102,12 @@ S-096: the hive explains why a file has no actions.
   tightened and the rerun on the old code fails all 3.
   `kawaro-mcp --test s157_lenient_registry`: the one test failed, with the
   old `ignoring user actions` line on stderr.
-- Green run (all three jobs pass): to be filled after the run.
+- Green (pc2 through kb, commit 831e0b6 on wt/registry, run
+  kbuild 1228-221637-712260, 2026-12-28, no CI any more, ADR 0019):
+  `kawaro-core --test s157_lenient_dir`: 7 passed, 0 failed;
+  `kawaro-cli --test s157_doctor_actions`: 2 passed, 0 failed;
+  `kawaro-daemon --test s157_lenient_registry`: 3 passed, 0 failed;
+  `kawaro-mcp --test s157_lenient_registry`: 1 passed, 0 failed.
 
 ## Out of scope
 

@@ -1,6 +1,6 @@
 # S-158: mistyped config keys warn
 
-Status: in progress (source implemented on the wt/registry branch; CI evidence below)
+Status: done
 Date: 2026-12-28
 
 ## Story
@@ -69,7 +69,7 @@ a documented decision and stays; what is missing is the warning.
 | AC5 | crates/cli/tests/s158_doctor_settings.rs | end to end (binary) |
 | AC6 | crates/core/src/config.rs in-crate test, updated | unit |
 
-## Red / green CI evidence
+## Red and green evidence
 
 - Red run (tests fail on the old code):
   https://github.com/M7MMAD-OMAR/kawaro/actions/runs/52215381714
@@ -85,7 +85,12 @@ a documented decision and stays; what is missing is the warning.
   settings block in the doctor output. `kawaro-mcp --test
   s158_config_warnings`: red run recorded with the tightened daemon
   rerun below.
-- Green run (all three jobs pass): to be filled after the run.
+- Green (pc2 through kb, commit 831e0b6 on wt/registry, run
+  kbuild 1228-221637-712260, 2026-12-28, no CI any more, ADR 0019):
+  `kawaro-core --test s158_config_warnings`: 4 passed, 0 failed, and
+  `kawaro-core --test s109_notify_mode`: 9 passed, 0 failed;
+  `kawaro-cli --test s158_doctor_settings`: 2 passed, 0 failed;
+  `kawaro-mcp --test s158_config_warnings`: 7 passed, 0 failed.
 
 ## Out of scope
 
