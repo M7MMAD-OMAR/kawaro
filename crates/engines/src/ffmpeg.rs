@@ -402,14 +402,40 @@ pub fn muxer_for(ext: &str) -> Option<&'static str> {
     })
 }
 
+/// The `%XY` escape of one of the characters ffmpeg's URL parser eats in a
+/// path, if it is one of them.
+fn url_escape(character: char) -> Option<&'static str> {
+    match character {
+        '?' => Some("%3F"),
+        '#' => Some("%23"),
+        '%' => Some("%25"),
+        _ => None,
+    }
+}
+
 /// Input as an ffmpeg URL: the `file:` protocol, so a name starting with `-`
-/// or holding `:` is never read as an option or another protocol.
+/// or holding `:` is never read as an option or another protocol. The three
+/// bytes ffmpeg's URL parser eats, `?`, `#` and `%`, are percent encoded in
+/// the path part and nothing else is changed; a relative path keeps the
+/// `./` prefix (S-155).
 pub fn input_url(path: &Path) -> OsString {
     let mut url = OsString::from("file:");
     if path.is_relative() {
         url.push("./");
     }
-    url.push(path);
+    match path.to_str() {
+        Some(text) => {
+            for character in text.chars() {
+                match url_escape(character) {
+                    Some(escaped) => url.push(escaped),
+                    None => url.push(character),
+                }
+            }
+        }
+        // A path that is not valid Unicode holds none of the three ASCII
+        // bytes in another spelling; it goes through as it is.
+        None => url.push(path),
+    }
     url
 }
 
