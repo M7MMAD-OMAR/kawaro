@@ -20,7 +20,7 @@
 
 ## الترويسات
 
-يكتب `scripts/site-headers.py` ملف `_headers` في المجلد المجهز. كل مسار يأخذ `Content-Security-Policy` صارمة (لا شيء افتراضيا، وسكربتات من الأصل نفسه مع السكربت المضمن الوحيد ببصمته، دون `unsafe-eval` أو أي أصل خارجي)، و`Strict-Transport-Security` بمدة يوم مع النطاقات الفرعية ترتفع إلى سنة بعد أسبوع هادئ ودون `preload`، و`nosniff`، و`no-referrer`، و`Permissions-Policy` تطفئ كل الحساسات، وعزل الأصل، و`X-Frame-Options: DENY`. ملفات فهرس البحث تُخزن مؤقتا كملفات ثابتة، والخطوط ثلاثين يوما. ويكتب السكربت نفسه `.well-known/security.txt` الذي يشير إلى بلاغات الثغرات الخاصة في GitHub وينتهي بعد 180 يوما من البناء.
+يكتب `scripts/site-headers.py` ملف `_headers` في المجلد المجهز. كل مسار يأخذ `Content-Security-Policy` صارمة (لا شيء افتراضيا، وسكربتات من الأصل نفسه مع السكربت المضمن الوحيد ببصمته ومع `wasm-unsafe-eval` لفهرس Pagefind، دون `unsafe-eval` أو أي أصل خارجي)، و`Strict-Transport-Security` بمدة يوم مع النطاقات الفرعية ترتفع إلى سنة بعد أسبوع هادئ ودون `preload`، و`nosniff`، و`no-referrer`، و`Permissions-Policy` تطفئ كل الحساسات، وعزل الأصل، و`X-Frame-Options: DENY`. ملفات فهرس البحث تُخزن مؤقتا كملفات ثابتة، والخطوط ثلاثين يوما. ويكتب السكربت نفسه `.well-known/security.txt` الذي يشير إلى بلاغات الثغرات الخاصة في GitHub وينتهي بعد 180 يوما من البناء.
 
 ## DNS وTLS
 

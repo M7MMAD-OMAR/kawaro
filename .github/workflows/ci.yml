@@ -12,6 +12,11 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-24.04
+    env:
+      # S-165: the engine tests must fail when a program they need is absent
+      # instead of passing without testing anything (the guards live in
+      # crates/engines/tests/common/mod.rs). Unset, they skip as before.
+      KAWARO_REQUIRE_ENGINES: "1"
     steps:
       # Full history: the S-058 test reads CLAUDE.md at a base commit.
       - uses: actions/checkout@v7

@@ -27,7 +27,7 @@ git tag vX.Y.Z  ->  بناء CI  ->  ملفات الإصدار + SHA256SUMS  -> 
 | تنزيل مباشر لويندوز | نزّل `kawaro-X.Y.Z-windows-x64.msi` من [صفحة الإصدارات](https://github.com/M7MMAD-OMAR/kawaro/releases/latest) وانقر عليه مرتين | متاح. موقّع بشهادة تجريبية، لذلك يحذّر SmartScreen ([التفاصيل](windows-smartscreen.ar.md)) |
 | تنزيل مباشر لينكس، Fedora | `sudo dnf install ./kawaro-*.x86_64.rpm` | متاح |
 | تنزيل مباشر لينكس، Ubuntu وDebian | `sudo apt install ./kawaro_*_amd64.deb` | متاح |
-| WinGet | `winget install Sbarah.Kawaro` | غير قابل للاستعمال بعد. اجتاز طلب الدمج ([winget-pkgs#462805](https://github.com/microsoft/winget-pkgs/pull/462805)) كل الفحوص الآلية وينتظر مشرفاً متطوعاً منذ 2026-10-27. ومهمة القناة تبقى مطفأة حتى توجد الحزمة |
+| WinGet | `winget install Sbarah.Kawaro` | غير قابل للاستعمال بعد. طلب الدمج ([winget-pkgs#462805](https://github.com/microsoft/winget-pkgs/pull/462805)) عليه وسم Needs-Attention منذ 2026-12-13: طلب المشرف رابط سياسة خصوصية عاماً وحقلا PrivacyUrl في البيان (القصة S-167 جارية). ومهمة القناة تبقى مطفأة حتى توجد الحزمة |
 | Scoop | `scoop bucket add kawaro https://github.com/M7MMAD-OMAR/scoop-kawaro` ثم `scoop install kawaro/kawaro` | يعمل منذ 0.4.3. يثبّت ملف ZIP المحمول، فلا يظهر بند كوارو في قائمة المستكشف |
 | Fedora COPR | `sudo dnf copr enable ACCOUNT/kawaro` ثم `sudo dnf install kawaro` (`ACCOUNT` هو حساب COPR، ولم يُنشأ بعد) | غير قابل للاستعمال بعد. ينتظر حساب COPR (قيد من المنصة، القسم 6) |
 | Arch AUR | `yay -S kawaro-bin` | غير قابل للاستعمال بعد. ينتظر حساب AUR (قيد من المنصة، القسم 6) |
@@ -85,7 +85,7 @@ git tag vX.Y.Z  ->  بناء CI  ->  ملفات الإصدار + SHA256SUMS  -> 
 
 - **AUR.** على شخص أن ينشئ حساب AUR بنفسه، لأن نموذج التسجيل يطلب حل CAPTCHA. بعد إنشائه الصق المفتاح العام من الزوج المولَّد لهذا المشروع في الحساب، ثم نفّذ `gh variable set AUR_ENABLED --body true`. المفتاح ومفاتيح المضيف الموثَّقة وملفات الحزمة جاهزة ([aur.md](distribution-channels/aur.md)).
 - **COPR.** حساب COPR يحتاج دخولاً عبر نظام حسابات فيدورا (FAS) يجب أن ينشئه شخص. بعد إنشائه خزّن ملف الإعداد بالأمر `gh secret set COPR_CONFIG --env copr-publishing < copr-config-file` واضبط `COPR_PROJECT` بالأمر `gh variable set COPR_PROJECT --body ACCOUNT/kawaro` ([copr.md](distribution-channels/copr.md)).
-- **WinGet.** أول طلب دمج للبيان ([winget-pkgs#462805](https://github.com/microsoft/winget-pkgs/pull/462805)) ينتظر مراجعة من مشرف في مايكروسوفت. وتبقى القناة مطفأة حتى يُدمج.
+- **WinGet.** طلب دمج البيان ([winget-pkgs#462805](https://github.com/microsoft/winget-pkgs/pull/462805)) عليه وسم Needs-Attention منذ 2026-12-13: طُلب رابط سياسة خصوصية عام وحقل PrivacyUrl في البيان (القصة S-167). وتبقى القناة مطفأة حتى يُدمج.
 
 Flathub قراره الآن "لا نمضي" ([التقييم](distribution-channels/flathub.md)). وChocolatey وHomebrew مخططان ويتبعان وصفة Scoop نفسها. وتبديل رمز أو ملف إعداد قبل انتهاء صلاحيته عمل روتيني، أما تبديل مفتاح توقيع apt فيعني مفتاحاً عاماً جديداً في المستودع وملف مفاتيح جديداً للمستخدمين.
 

@@ -117,8 +117,12 @@ mod s148_job_references {
 
     /// An engine that waits until its job is cancelled, so a test holds a
     /// job that is active for as long as it needs. It records the action it
-    /// was cancelled in, so the test sees which job stopped.
+    /// started and the action it was cancelled in, so the test sees which
+    /// job stopped and can cancel only a job that is already running: a
+    /// cancel that arrives before a worker picks the job up ends it without
+    /// the engine ever seeing it.
     struct Waiting {
+        started: Arc<Mutex<Vec<String>>>,
         cancelled: Arc<Mutex<Vec<String>>>,
     }
 
@@ -137,6 +141,7 @@ mod s148_job_references {
             _progress: Progress,
             cancel: &CancelToken,
         ) -> Result<TaskOutcome, EngineError> {
+            self.started.lock().unwrap().push(task.action_id.clone());
             while !cancel.is_cancelled() {
                 std::thread::sleep(Duration::from_millis(5));
             }
@@ -149,14 +154,17 @@ mod s148_job_references {
     struct Fixture {
         state: Shared,
         queue: Arc<Queue>,
+        started: Arc<Mutex<Vec<String>>>,
         cancelled: Arc<Mutex<Vec<String>>>,
         dir: tempfile::TempDir,
     }
 
     /// A daemon with `workers` workers and the waiting engine.
     fn daemon(workers: usize) -> Fixture {
+        let started = Arc::new(Mutex::new(Vec::new()));
         let cancelled = Arc::new(Mutex::new(Vec::new()));
         let engine = Arc::new(Waiting {
+            started: started.clone(),
             cancelled: cancelled.clone(),
         });
         let (tx, _rx) = mpsc::channel();
@@ -165,6 +173,7 @@ mod s148_job_references {
         Fixture {
             state,
             queue,
+            started,
             cancelled,
             dir: tempfile::tempdir().unwrap(),
         }
@@ -217,6 +226,12 @@ mod s148_job_references {
         fixture.cancelled.lock().unwrap().iter().any(|a| a == id)
     }
 
+    /// Waits until a worker runs the job of that action, so a cancel sent
+    /// afterwards reaches a job that is active.
+    fn wait_started(fixture: &Fixture, id: &str) -> bool {
+        wait_for(|| fixture.started.lock().unwrap().iter().any(|a| a == id))
+    }
+
     /// Waits until the condition holds, up to a few seconds.
     fn wait_for(mut condition: impl FnMut() -> bool) -> bool {
         let deadline = Instant::now() + Duration::from_secs(5);
@@ -251,6 +266,7 @@ mod s148_job_references {
         let fixture = daemon(2);
         let first = submit(&fixture, "wait.a");
         submit(&fixture, "wait.b");
+        assert!(wait_started(&fixture, "wait.a"), "the first job runs");
         let reply = route(
             &fixture,
             &format!(
@@ -273,6 +289,7 @@ mod s148_job_references {
     fn s148_ac3_a_request_without_an_instance_means_the_current_session() {
         let fixture = daemon(1);
         let job = submit(&fixture, "wait.a");
+        assert!(wait_started(&fixture, "wait.a"), "the job runs");
         // The line of an older client: no instance field at all.
         let reply = route(&fixture, &format!(r#"{{"cmd":"cancel-job","job":{job}}}"#));
         assert_eq!(reply, r#"{"status":"ok"}"#);

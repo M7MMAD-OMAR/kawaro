@@ -4,6 +4,8 @@ description = "Kawaro MCP server: local file conversion tools for an MCP host"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
 
 [lib]
 name = "kawaro_mcp"
