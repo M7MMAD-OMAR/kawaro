@@ -928,7 +928,7 @@ import tomllib
 ROOT = HERE.parent
 GUIDE = ROOT / "docs" / "guide"
 GUIDE_SLUGS = ["start", "install", "use", "how", "shortcuts", "settings", "troubleshoot", "contribute"]
-DOC_ORDER = ["start", "install", "use", "how", "formats", "shortcuts", "settings", "troubleshoot", "contribute"]
+DOC_ORDER = ["start", "install", "use", "how", "formats", "cli", "shortcuts", "settings", "troubleshoot", "contribute"]
 EDIT_BASE = REPO + "/blob/main/docs/guide/"
 TOOLS = {"ffmpeg": "FFmpeg", "ghostscript": "Ghostscript", "office": "LibreOffice",
          "poppler": "Poppler", "qpdf": "qpdf"}
