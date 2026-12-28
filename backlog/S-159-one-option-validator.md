@@ -68,9 +68,10 @@ Red (old code, GitHub Actions):
   `..._on_the_typed_drafts` failed.
   https://github.com/M7MMAD-OMAR/kawaro/actions/runs/52222642244
 
-Green: pc2, `kcargo2.sh test -p kawaro-core s159 -- --test-threads=2`
-and `kcargo2.sh test -p kawaro-ui --test s159_stage_values`, results
-quoted in the final report.
+Green (pc2 through kb, commit 757c69c on wt/validation, run
+kbuild 1228-221357-679480, 2026-12-28): `cargo test -p kawaro-core
+--test s159_option_validator`: 7 passed, 0 failed; `cargo test -p
+kawaro-ui --test s159_stage_values`: 2 passed, 0 failed.
 
 ## Out of scope
 

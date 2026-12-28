@@ -88,8 +88,11 @@ Red (old code, GitHub Actions):
   `name = " "`, where the panel showed `" "` and planning writes
   `"  (1)"`; the same run already passed the S-159 panel agreement file.
 
-Green: pc2 runs, quoted in the final report (core `s160`, cli
-`s160_quality`, ui `s160_output_name`).
+Green (pc2 through kb, commit 757c69c on wt/validation, run
+kbuild 1228-221357-679480, 2026-12-28): `cargo test -p kawaro-core
+--test s160_output_name`: 3 passed, 0 failed; `cargo test -p kawaro-cli
+--test s160_quality`: 3 passed, 0 failed; `cargo test -p kawaro-ui
+--test s160_output_name`: 2 passed, 0 failed.
 
 ## Out of scope
 
