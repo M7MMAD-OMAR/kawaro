@@ -1,6 +1,6 @@
 # Distribution status
 
-Last checked: 2026-10-31.
+Last checked: 2026-12-28. A maintainer checks this page by hand; nothing updates it automatically except the channel table below, which the release pipeline writes.
 
 How the release pipeline and each channel work, and what a maintainer does: [distribution guide](distribution.md) ([العربية](distribution.ar.md)).
 
@@ -9,8 +9,8 @@ How the release pipeline and each channel work, and what a maintainer does: [dis
 - Current release: 0.5.1 (tag v0.5.1, 2026-11-22) on [GitHub Releases](https://github.com/M7MMAD-OMAR/kawaro/releases/latest). The MSI and executables use a self-signed test certificate, so SmartScreen warns on first run (More info, then Run anyway). The ZIP contains the test-signed executables.
 - Checked in a Windows 11 virtual machine: install, the welcome and settings windows, the sample image action with its notification, and the 0.4.5 fixes (S-106, S-107: foreground, cleanup, names). Not checked: physical Windows hardware, the full live checklist, and the Explorer mixed selection check (S-108 M3).
 - **Signing.** The maintainer has no code signing certificate and no identity document usable for the Microsoft Store developer verification. The SignPath Foundation declined the application on 2026-10-27 for lack of public visibility. The Microsoft Store, SignPath and any paid certificate are parked, not planned for now. The Windows build stays self-signed until that changes.
-- **WinGet.** [winget-pkgs#462805](https://github.com/microsoft/winget-pkgs/pull/462805) passed all automated checks (labels Azure-Pipeline-Passed, Validation-Completed, New-Package) and the contributor license agreement is signed. It has waited since 2026-10-27 for approval by a volunteer moderator; there is nothing the project can do but wait. It is not a published package yet, and the `winget` channel job stays off until the package exists.
-- **No cost paths that work now:** WinGet (waiting), Scoop (live), apt (live), and SmartScreen reputation, which builds as the MSI gets downloaded.
+- **WinGet.** [winget-pkgs#462805](https://github.com/microsoft/winget-pkgs/pull/462805) passed all automated checks (labels Azure-Pipeline-Passed, Validation-Completed, New-Package) and the contributor license agreement is signed. Since 2026-12-13 the pull request carries the label Needs-Attention: the moderator asks for a public privacy policy URL and a `PrivacyUrl` in the manifest. That fix is in progress (S-167); the package is not installable until the pull request merges, and the `winget` channel job stays off until the package exists.
+- **No cost paths that work now:** Scoop (live), apt (live), and SmartScreen reputation, which builds as the MSI gets downloaded. WinGet follows once the review is resolved.
 
 ## Package channels
 
@@ -36,13 +36,13 @@ Open items, all platform limits:
 
 - **AUR:** needs an account that a person has to create (CAPTCHA sign up). The key, verified host keys and package files are ready; activation is the account's public key plus `gh variable set AUR_ENABLED --body true` ([aur.md](distribution-channels/aur.md)).
 - **COPR:** needs an account that a person has to create. Activation is `gh secret set COPR_CONFIG --env copr-publishing < copr-config-file` plus `gh variable set COPR_PROJECT --body ACCOUNT/kawaro` ([copr.md](distribution-channels/copr.md)).
-- **WinGet:** waits for the review of [winget-pkgs#462805](https://github.com/microsoft/winget-pkgs/pull/462805). The channel job stays off until it is merged, because `komac update` needs the package to exist.
+- **WinGet:** [winget-pkgs#462805](https://github.com/microsoft/winget-pkgs/pull/462805) is labeled Needs-Attention since 2026-12-13; the moderator asked for a public privacy policy URL and a manifest `PrivacyUrl`. Publish the privacy policy URL and add the field (S-167), then reply to the moderator. The channel job stays off until the pull request is merged, because `komac update` needs the package to exist.
 
 How a channel plugs in: add `scripts/channels/NAME.sh`; it runs from the repository root with the tag as `$1`, reads secrets from environment variables only, supports `--dry-run`, exits 0 on success, 10 on a clean SKIP (one line `SKIP NAME: VARIABLE not configured`), any other code on failure, and never prints a secret.
 
 ## Next steps
 
-1. Wait for a moderator to approve the WinGet pull request, then confirm the package with `winget source update --name winget` and `winget show --id Sbarah.Kawaro --versions`, and turn the channel job on.
+1. Resolve the WinGet review: publish the public privacy policy URL and add the manifest `PrivacyUrl` (S-167, in progress), then answer the moderator on [winget-pkgs#462805](https://github.com/microsoft/winget-pkgs/pull/462805). After the merge, confirm the package with `winget source update --name winget` and `winget show --id Sbarah.Kawaro --versions`, and turn the channel job on.
 2. AUR and COPR need an account that only a person can create (sign up with a CAPTCHA and the person's identity). Until then they stay skipped; the exact steps are in [aur.md](distribution-channels/aur.md) and [copr.md](distribution-channels/copr.md).
 3. Keep publishing: apt and Scoop update on every tag. SmartScreen reputation grows with downloads of the MSI.
 4. Parked, not planned: Microsoft Store, SignPath resubmission, a paid certificate. Reopen only if the maintainer gets the missing identity or certificate.
