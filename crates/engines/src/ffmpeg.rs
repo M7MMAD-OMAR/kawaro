@@ -402,50 +402,21 @@ pub fn muxer_for(ext: &str) -> Option<&'static str> {
     })
 }
 
-/// The `%XY` escape of one of the characters ffmpeg's URL parser eats in a
-/// path, if it is one of them.
-#[cfg(unix)]
-fn url_escape(character: char) -> Option<&'static str> {
-    match character {
-        '?' => Some("%3F"),
-        '#' => Some("%23"),
-        '%' => Some("%25"),
-        _ => None,
-    }
-}
-
 /// Input as an ffmpeg URL: the `file:` protocol, so a name starting with `-`
 /// or holding `:` is never read as an option or another protocol.
 ///
-/// The URL handling of the local file protocol is not one behaviour: builds
-/// that cut the name at `?` or `#` and percent decode the path need the
-/// three unsafe bytes encoded, while the Windows builds this project tests
-/// take the path of a `file:` URL literally, so there an encoded form opens
-/// the wrong name and the raw path is the correct URL. Nothing else is
-/// changed, and a relative path keeps the `./` prefix (S-155).
+/// The ffmpeg builds this project runs (8.1 on Fedora, the Windows builds
+/// it tested) take the path of a `file:` URL literally: nothing is cut and
+/// no escape is decoded, so the raw bytes are the only URL that opens a
+/// file whose name holds `?`, `#` or `%`, and an encoded form opens the
+/// wrong name. Nothing is encoded here, and a relative path keeps the
+/// `./` prefix (S-155).
 pub fn input_url(path: &Path) -> OsString {
     let mut url = OsString::from("file:");
     if path.is_relative() {
         url.push("./");
     }
-    #[cfg(windows)]
     url.push(path);
-    #[cfg(unix)]
-    match path.to_str() {
-        Some(text) => {
-            let mut encoded = String::with_capacity(text.len());
-            for character in text.chars() {
-                match url_escape(character) {
-                    Some(escaped) => encoded.push_str(escaped),
-                    None => encoded.push(character),
-                }
-            }
-            url.push(encoded);
-        }
-        // A path that is not valid Unicode holds none of the three ASCII
-        // bytes in another spelling; it goes through as it is.
-        None => url.push(path),
-    }
     url
 }
 
