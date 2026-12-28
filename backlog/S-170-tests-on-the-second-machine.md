@@ -63,8 +63,14 @@ ADR 0019, `docs/adr/0019-no-continuous-integration.md`.
   `scripts/ci-status.sh` and `tests/fixtures/ci`, and `tests/run.ts` did
   not exist (2026-12-28, the worktree before the first commit of this
   story).
-- Green: pc2 through kb, quoted below once the run of this branch is
-  done.
+- Green (pc2 through kb, commit a7be642 on wt/noci, runs
+  kbuild 1228-225433-1148065 and the repository test run of the same
+  tree, 2026-12-28): `cargo test -p kawaro-daemon --test
+  scripts_and_sources`: 10 passed, 0 failed, both S-170 tests among them;
+  `bun tests/run.ts list`: exit 0 and every target printed;
+  `bun tests/run.ts frobnicate`: exit 2 with the list of targets;
+  `bun tests/run.ts all --dry-run`: exit 0 and no `tests/out` directory
+  written.
 
 ## Out of scope
 
