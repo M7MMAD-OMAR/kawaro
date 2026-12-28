@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # S-072 launch assets: static checks of AC1 to AC8 in backlog/S-072-launch-assets.md.
-# No network, no build. Run from anywhere: tests/docs/test_launch_assets.sh
+# No network. The generated pages are not committed (S-167): it builds them
+# into site/ when they are absent. Run from anywhere: tests/docs/test_launch_assets.sh
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT" || exit 2
+if [ ! -s site/index.html ]; then
+  python3 scripts/tokens-to-css.py && python3 site/build.py
+fi
 python3 -I - "$ROOT" <<'PY'
 import hashlib, os, re, struct, subprocess, sys, unicodedata
 

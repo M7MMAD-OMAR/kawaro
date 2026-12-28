@@ -16,6 +16,12 @@ Kawaro is a local file converter. Your files stay on your machine.
   size and the SHA-256 of a download before installing anything. GitHub sees
   your network address as with any download. Turn it off with
   `update_check = false` in `config.toml`.
+- **What Kawaro writes on disk.** Your settings (`config.toml`), your named
+  presets (`presets.toml`) and, when you turn the MCP server on, its audit log
+  (`mcp-audit.jsonl`) live in the settings folder: `~/.config/kawaro` on
+  Linux, `%APPDATA%\Kawaro` on Windows. The background service keeps one log
+  file on Windows, `%LOCALAPPDATA%\Kawaro\logs\kawarod.log`; on Linux it logs
+  to the system journal. Nothing in these files is sent anywhere.
 - **Third party components.** The Slint UI library (MIT) is compiled in and
   makes no network calls. The optional engines (FFmpeg, LibreOffice,
   Ghostscript) are local processes taken from your system or installed at your
