@@ -45,8 +45,10 @@ use slint::platform::software_renderer::{
 use slint::platform::{PointerEventButton, Renderer, WindowAdapter, WindowEvent};
 use slint::{LogicalPosition, LogicalSize, PhysicalSize, PlatformError, WindowSize};
 use std::cell::{Cell, RefCell};
+use std::fs::File;
 use std::io::Write;
 use std::os::fd::AsFd;
+use std::os::unix::fs::FileExt;
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -536,8 +538,11 @@ struct Wl {
     keys: NativeKeyboard,
     events: Vec<Ev>,
     /// Buffers of the shown hive the compositor has not released yet,
-    /// destroyed on release or, at the latest, on hide (S-018 AC18).
+    /// destroyed on release or, at the latest, on hide (S-018 AC18). Only
+    /// the rare frame with both pool slots busy still gets one (S-162).
     buffers: Vec<WlBuffer>,
+    /// The two frame buffers the hive cycles through (S-162).
+    pool: FramePool<WaylandShm>,
 }
 
 /// What the Wayland side saw, handed to the shown adapter after dispatching.
@@ -666,6 +671,7 @@ fn bind(globals: &GlobalList, qh: &QueueHandle<Wl>) -> Option<Wl> {
             ));
         }
     }
+    let shm: WlShm = globals.bind(qh, 1..=1, ()).ok()?;
     Some(Wl {
         xdg_outputs,
         outputs,
@@ -675,7 +681,11 @@ fn bind(globals: &GlobalList, qh: &QueueHandle<Wl>) -> Option<Wl> {
         qh: qh.clone(),
         compositor: globals.bind(qh, 4..=6, ()).ok()?,
         subcompositor: globals.bind(qh, 1..=1, ()).ok()?,
-        shm: globals.bind(qh, 1..=1, ()).ok()?,
+        shm: shm.clone(),
+        pool: FramePool::new(WaylandShm {
+            shm,
+            qh: qh.clone(),
+        }),
         layer_shell: globals.bind(qh, 1..=4, ()).ok()?,
         viewporter: globals.bind(qh, 1..=1, ()).ok()?,
         single_pixel: globals.bind(qh, 1..=1, ()).ok()?,
@@ -801,6 +811,8 @@ fn flush() {
 }
 
 /// wl_shm ARGB8888 is little endian: bytes B, G, R, A, premultiplied.
+/// `repr(C)`: the frame bytes are read straight from this memory (S-162).
+#[repr(C)]
 #[derive(Clone, Copy, Default)]
 struct Bgra {
     b: u8,
@@ -889,6 +901,9 @@ pub(crate) struct LayerAdapter {
     /// Subsurface position from the plan, and the last one sent.
     pos: Cell<Option<(i32, i32)>>,
     sent: Cell<Option<(i32, i32)>>,
+    /// The frame target, reused across frames (S-162): it grows only when
+    /// the hive size changed.
+    pixels: RefCell<Vec<Bgra>>,
     /// Ends the wait for the anchor.
     timer: slint::Timer,
 }
@@ -922,6 +937,7 @@ impl LayerAdapter {
             rings: Cell::new(1),
             pos: Cell::new(None),
             sent: Cell::new(None),
+            pixels: RefCell::new(Vec::new()),
             timer: slint::Timer::default(),
         })
     }
@@ -1417,6 +1433,7 @@ impl LayerAdapter {
                 for b in sh.wl.buffers.drain(..) {
                     b.destroy();
                 }
+                sh.wl.pool.clear();
             }
         });
         // Deliver releases outside the Wayland borrow: Slint callbacks may re-enter.
@@ -1517,14 +1534,29 @@ impl LayerAdapter {
             return;
         }
         let (pw, ph) = p.buffer;
-        let mut pixels = vec![Bgra::default(); (pw * ph) as usize];
-        self.renderer.render(&mut pixels, pw as usize);
-        let bytes: Vec<u8> = pixels.iter().flat_map(|c| [c.b, c.g, c.r, c.a]).collect();
+        let mut pixels = self.pixels.borrow_mut();
+        if pixels.len() != (pw * ph) as usize {
+            pixels.resize((pw * ph) as usize, Bgra::default());
+        }
+        self.renderer.render(&mut pixels[..], pw as usize);
+        let rendered = pixels.as_slice();
         let drawn = SHARED.with(|sh| {
             let mut sh = sh.borrow_mut();
             let sh = sh.as_mut()?;
-            let buffer = shm_buffer(&sh.wl.shm, &sh.wl.qh, pw, ph, &bytes)?;
-            s.hive.attach(Some(&buffer), 0, 0);
+            // A pooled slot when one is free; the old one-off buffer when
+            // the compositor still holds both, so no frame is lost (S-162).
+            match sh.wl.pool.frame((pw, ph), bgra_bytes(rendered)) {
+                Some(buffer) => {
+                    s.hive.attach(Some(buffer), 0, 0);
+                }
+                None => {
+                    let bytes: Vec<u8> =
+                        rendered.iter().flat_map(|c| [c.b, c.g, c.r, c.a]).collect();
+                    let buffer = shm_buffer(&sh.wl.shm, &sh.wl.qh, pw, ph, &bytes)?;
+                    s.hive.attach(Some(&buffer), 0, 0);
+                    sh.wl.buffers.push(buffer);
+                }
+            }
             s.hive.damage_buffer(0, 0, pw as i32, ph as i32);
             s.hive.set_buffer_scale(1);
             s.hive_vp
@@ -1537,9 +1569,11 @@ impl LayerAdapter {
             if let (Some(a), Some(t)) = (&sh.wl.activation, self.activation.borrow_mut().take()) {
                 a.activate(t, &s.catcher);
             }
-            sh.wl.buffers.push(buffer);
             Some(())
         });
+        // The opener and the hooks below run without the frame target held,
+        // so a callback that redraws can borrow it again (S-162).
+        drop(pixels);
         drop(surfaces);
         if drawn.is_some() {
             self.report(&p);
@@ -1634,8 +1668,7 @@ impl WindowAdapter for LayerAdapter {
 }
 
 fn shm_buffer(shm: &WlShm, qh: &QueueHandle<Wl>, w: u32, h: u32, bytes: &[u8]) -> Option<WlBuffer> {
-    let fd = rustix::fs::memfd_create("kawaro-hive", rustix::fs::MemfdFlags::CLOEXEC).ok()?;
-    let mut file = std::fs::File::from(fd);
+    let mut file = memfd()?;
     file.write_all(bytes).ok()?;
     let pool: WlShmPool = shm.create_pool(file.as_fd(), bytes.len() as i32, qh, ());
     let b = pool.create_buffer(
@@ -1649,6 +1682,195 @@ fn shm_buffer(shm: &WlShm, qh: &QueueHandle<Wl>, w: u32, h: u32, bytes: &[u8]) -
     );
     pool.destroy();
     Some(b)
+}
+
+/// A fresh anonymous file, the shared memory of one slot or one-off buffer.
+fn memfd() -> Option<File> {
+    let fd = rustix::fs::memfd_create("kawaro-hive", rustix::fs::MemfdFlags::CLOEXEC).ok()?;
+    Some(File::from(fd))
+}
+
+/// The frame bytes on the wire: [`Bgra`] is four plain bytes in memory and
+/// the renderer's premultiplied values are the little endian Argb8888 bytes
+/// (S-162), so the frame goes to the pool as raw memory, with no second copy.
+fn bgra_bytes(pixels: &[Bgra]) -> &[u8] {
+    const _: () = assert!(std::mem::size_of::<Bgra>() == 4 && std::mem::align_of::<Bgra>() == 1);
+    // SAFETY: Bgra is repr(C) four bytes, so the slice is the image data.
+    unsafe { std::slice::from_raw_parts(pixels.as_ptr().cast::<u8>(), pixels.len() * 4) }
+}
+
+/// What the frame pool needs from Wayland (S-162): create a pool over
+/// shared memory, create a buffer in it, and destroy both again, so the
+/// pool is unit tested with a fake and no compositor.
+pub(crate) trait ShmBackend {
+    type Pool;
+    type Buffer: Clone + PartialEq;
+    /// Creates a pool of `size` bytes over `file`.
+    fn create_pool(&mut self, file: &File, size: usize) -> Option<Self::Pool>;
+    /// Creates the buffer of `w` by `h` Argb8888 pixels at offset 0 of
+    /// `pool`, stride `w * 4`.
+    fn create_buffer(&mut self, pool: &Self::Pool, w: u32, h: u32) -> Option<Self::Buffer>;
+    /// Frees `buffer`, then its `pool`.
+    fn destroy(&mut self, pool: &Self::Pool, buffer: &Self::Buffer);
+}
+
+/// The real backend: the connection's shm global and the queue the pool
+/// objects arrive on.
+#[derive(Clone)]
+struct WaylandShm {
+    shm: WlShm,
+    qh: QueueHandle<Wl>,
+}
+
+impl ShmBackend for WaylandShm {
+    type Pool = WlShmPool;
+    type Buffer = WlBuffer;
+
+    fn create_pool(&mut self, file: &File, size: usize) -> Option<WlShmPool> {
+        Some(
+            self.shm
+                .create_pool(file.as_fd(), size as i32, &self.qh, ()),
+        )
+    }
+
+    fn create_buffer(&mut self, pool: &WlShmPool, w: u32, h: u32) -> Option<WlBuffer> {
+        Some(pool.create_buffer(
+            0,
+            w as i32,
+            h as i32,
+            (w * 4) as i32,
+            wl_shm::Format::Argb8888,
+            &self.qh,
+            (),
+        ))
+    }
+
+    fn destroy(&mut self, pool: &WlShmPool, buffer: &WlBuffer) {
+        buffer.destroy();
+        pool.destroy();
+    }
+}
+
+/// One buffer of the pool with the shared memory its frames are written
+/// into (S-162): one wl_shm pool of exactly one buffer.
+struct Slot<P, B> {
+    pool: P,
+    buffer: B,
+    /// The pool's backing file: each frame is written into it, one copy.
+    file: File,
+    /// Attached and not released: the compositor may still read it.
+    in_use: bool,
+    /// Made for an older size: gone as soon as the compositor releases it.
+    dying: bool,
+}
+
+/// The hive's two frame buffers (S-162): each frame reuses a released
+/// slot's shared memory instead of a new memfd, pool and buffer, and a
+/// size change rebuilds the pair. Wayland calls go through [`ShmBackend`],
+/// so the tests run with a fake.
+pub(crate) struct FramePool<B: ShmBackend> {
+    backend: B,
+    /// The buffer size the live slots were created for.
+    size: (u32, u32),
+    slots: Vec<Slot<B::Pool, B::Buffer>>,
+}
+
+impl<B: ShmBackend> FramePool<B> {
+    pub(crate) fn new(backend: B) -> Self {
+        Self {
+            backend,
+            size: (0, 0),
+            slots: Vec::new(),
+        }
+    }
+
+    /// The buffer for a frame of `size`: the pair is built when the size
+    /// changed, a released slot is handed out and `bytes` go into its
+    /// memory with one copy. None while the compositor holds both slots,
+    /// so the caller keeps a one-off buffer.
+    pub(crate) fn frame(&mut self, size: (u32, u32), bytes: &[u8]) -> Option<&B::Buffer> {
+        if size.0 == 0 || size.1 == 0 {
+            return None;
+        }
+        if self.size != size {
+            self.resize(size);
+        }
+        while self.slots.iter().filter(|s| !s.dying).count() < 2 {
+            let slot = self.make_slot(size.0, size.1)?;
+            self.slots.push(slot);
+        }
+        let i = self.slots.iter().position(|s| !s.dying && !s.in_use)?;
+        let slot = &mut self.slots[i];
+        slot.file.write_all_at(bytes, 0).ok()?;
+        slot.in_use = true;
+        Some(&self.slots[i].buffer)
+    }
+
+    /// The compositor released `buffer`: the slot takes frames again, or
+    /// goes when it was made for an older size. False for a buffer that is
+    /// not one of the pool's (a one-off frame).
+    pub(crate) fn release(&mut self, buffer: &B::Buffer) -> bool {
+        let Some(i) = self.slots.iter().position(|s| s.buffer == *buffer) else {
+            return false;
+        };
+        if self.slots[i].dying {
+            let slot = self.slots.swap_remove(i);
+            self.backend.destroy(&slot.pool, &slot.buffer);
+        } else {
+            self.slots[i].in_use = false;
+        }
+        true
+    }
+
+    /// Destroys every slot: the surfaces are gone, so no buffer is in use
+    /// any more (S-018 AC18 keeps the memory bound at hide).
+    pub(crate) fn clear(&mut self) {
+        self.size = (0, 0);
+        let (slots, backend) = (&mut self.slots, &mut self.backend);
+        for slot in slots.drain(..) {
+            backend.destroy(&slot.pool, &slot.buffer);
+        }
+    }
+
+    /// Rebuilds for `size`: busy slots of the older size stay until the
+    /// compositor releases them, free ones go at once.
+    fn resize(&mut self, size: (u32, u32)) {
+        self.size = size;
+        for slot in &mut self.slots {
+            if slot.in_use {
+                slot.dying = true;
+            }
+        }
+        let (slots, backend) = (&mut self.slots, &mut self.backend);
+        slots.retain_mut(|slot| {
+            if slot.dying {
+                true
+            } else {
+                backend.destroy(&slot.pool, &slot.buffer);
+                false
+            }
+        });
+    }
+
+    /// A fresh slot of `size`: the memfd the pool is over stays open, so
+    /// each frame is written into it.
+    fn make_slot(&mut self, w: u32, h: u32) -> Option<Slot<B::Pool, B::Buffer>> {
+        let bytes = u64::from(w) * u64::from(h) * 4;
+        if bytes > i32::MAX as u64 {
+            return None;
+        }
+        let file = memfd()?;
+        rustix::fs::ftruncate(&file, bytes).ok()?;
+        let pool = self.backend.create_pool(&file, bytes as usize)?;
+        let buffer = self.backend.create_buffer(&pool, w, h)?;
+        Some(Slot {
+            pool,
+            buffer,
+            file,
+            in_use: false,
+            dying: false,
+        })
+    }
 }
 
 // Dispatch implementations.
@@ -1746,7 +1968,9 @@ impl Dispatch<WlBuffer, ()> for Wl {
         _: &Connection,
         _: &QueueHandle<Self>,
     ) {
-        if let wl_buffer::Event::Release = e {
+        if let wl_buffer::Event::Release = e
+            && !s.pool.release(b)
+        {
             s.buffers.retain(|x| x != b);
             b.destroy();
         }

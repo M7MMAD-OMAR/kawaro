@@ -2802,5 +2802,7 @@ mod s116_tests;
 mod s136_tests;
 #[cfg(test)]
 mod s139_tests;
+#[cfg(all(test, target_os = "linux"))]
+mod s162_buffer_pool_tests;
 #[cfg(test)]
 mod ui_tests;
