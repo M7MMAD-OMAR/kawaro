@@ -10,7 +10,7 @@ Windows shows the app under the fixed brand name Kawaro | كوارو: the Latin 
 
 ## Linux (64 bit)
 
-Download the DEB for Ubuntu and Debian, or the RPM for Fedora. Nautilus needs the `nautilus-python` package.
+Download the DEB for Ubuntu and Debian, or the RPM for Fedora. The package adds Kawaro to the right-click menu of Dolphin, Nautilus and Nemo; Thunar users get it with `./scripts/install.sh`, because a package never edits Thunar's menu file. Nautilus needs the `nautilus-python` package.
 
 ## Verify
 

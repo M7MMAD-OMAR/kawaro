@@ -1,6 +1,8 @@
 //! Office engine tests (S-009). Real conversions run LibreOffice; when it is
 //! not installed those tests print a notice and return early.
 
+mod common;
+
 use kawaro_core::engine::TaskOutcome;
 use kawaro_core::{CancelToken, Engine, EngineError, Task};
 use kawaro_engines::office::OfficeEngine;
@@ -37,11 +39,10 @@ fn run(
 /// The real engine with its temporary files under `root`, or None to skip.
 fn real_engine(root: &Path) -> Option<OfficeEngine> {
     let engine = OfficeEngine::default().temp_root(root);
-    if engine.available() {
-        Some(engine)
-    } else {
-        eprintln!("LibreOffice not installed, skipping");
+    if common::may_skip("LibreOffice", engine.available()) {
         None
+    } else {
+        Some(engine)
     }
 }
 

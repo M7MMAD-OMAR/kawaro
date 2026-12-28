@@ -5,6 +5,8 @@
 //! structural ops; a missing program is a clear Unavailable, and the three
 //! new actions parse. Live qpdf runs skip with a notice when it is absent.
 
+mod common;
+
 use kawaro_core::engine::TaskOutcome;
 use kawaro_core::{ActionDef, CancelToken, Engine, EngineError, MediaKind, OutputMode, Task};
 #[cfg(unix)]
@@ -113,8 +115,7 @@ fn ghostscript_compress_takes_a_dpi_target_and_keeps_the_preset_at_zero() {
     let Some(engine) = engine("ghostscript") else {
         panic!("the ghostscript engine is registered");
     };
-    if !engine.available() {
-        eprintln!("skipped: Ghostscript is not installed");
+    if common::may_skip("Ghostscript", engine.available()) {
         return;
     }
     let dir = tempdir().unwrap();
@@ -273,8 +274,7 @@ fn live_qpdf_runs_skip_with_a_notice_when_qpdf_is_absent() {
     let Some(engine) = engine("qpdf") else {
         panic!("the qpdf engine is registered");
     };
-    if !engine.available() {
-        eprintln!("skipped: qpdf is not installed");
+    if common::may_skip("qpdf", engine.available()) {
         return;
     }
     let dir = tempdir().unwrap();

@@ -20,7 +20,7 @@ REPO = Path(__file__).resolve().parents[2]
 TMP = Path(os.environ.get("S061_TMP") or tempfile.mkdtemp(prefix="s061-"))
 atexit.register(lambda: None if os.environ.get("S061_KEEP") else shutil.rmtree(TMP, ignore_errors=True))
 
-VERSION = "0.5.0"
+VERSION = "0.5.1"
 TAG = "v" + VERSION
 RELEASES = "https://github.com/M7MMAD-OMAR/kawaro/releases"
 SUPPORT = "https://sbarah.com/support"
@@ -43,7 +43,9 @@ def make_copy(name, tag=False):
     ign = shutil.ignore_patterns("pagefind", "target", ".git", "__pycache__")
     for d in ("site", "scripts", "design", "docs", "actions"):
         shutil.copytree(REPO / d, dst / d, ignore=ign)
-    for f in ["CHANGELOG.md", "Cargo.toml", "Cargo.lock"] + [p.name for p in REPO.glob("README*.md")]:
+    for f in (["CHANGELOG.md", "Cargo.toml", "Cargo.lock"]
+              + [p.name for p in REPO.glob("README*.md")]
+              + [p.name for p in REPO.glob("PRIVACY*.md")]):  # the privacy page source (S-167)
         if (REPO / f).exists():
             shutil.copy(REPO / f, dst / f)
     sh(["git", "init", "-q"], dst, check=True)
