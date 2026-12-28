@@ -25,3 +25,5 @@ jobs:
         run: scripts/site/check-deploy.sh --build
       - name: S-167 releases generator tests
         run: python3 -I tests/site/test_s167_static.py
+      - name: S-167 privacy page tests
+        run: python3 -I tests/site/test_s167_privacy.py
