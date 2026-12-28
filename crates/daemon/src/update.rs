@@ -12,7 +12,7 @@ use std::time::Duration;
 use kawaro_core::config::Config;
 use kawaro_core::ipc::Response;
 use kawaro_core::paths::Os;
-use kawaro_core::update::apply::{AutoAction, auto_action, can_apply};
+use kawaro_core::update::apply::{AutoAction, RETRY_INTERVAL, auto_action, can_apply};
 use kawaro_core::update::effective_channel;
 use kawaro_core::update::fetch::{CurlFetcher, Fetcher};
 use kawaro_core::update::flow::{
@@ -466,6 +466,68 @@ pub fn tick_due(last: Option<u64>, now: u64, apply_is_waiting: bool) -> bool {
     apply_is_waiting || last.is_none_or(|t| now < t || now - t >= TICK_INTERVAL.as_secs())
 }
 
+/// What the tray shows as the update thread sees it (S-163): the running
+/// job count, whether the hive is open and the update phase.
+pub type TrayView = (usize, bool, Phase);
+
+/// What one loop step did (S-163): the effects for the glue, the tray view
+/// after the step, the moment of the next deadline and whether a tick ran.
+#[derive(Debug)]
+pub struct LoopStep {
+    pub effects: Vec<Effect>,
+    pub view: TrayView,
+    pub deadline: u64,
+    pub ticked: bool,
+}
+
+/// One step of the update thread's loop, everything but the real locks and
+/// the sleeping (S-163): a tick when one is due, then a tray redraw only
+/// when what the tray shows changed since `shown`. `redraw` stands in for
+/// `crate::tray::refresh`, so the tests count redraws with a fake.
+pub fn loop_step(
+    st: &mut UpdateState,
+    config: &Config,
+    fetcher: &dyn Fetcher,
+    last: Option<u64>,
+    now: u64,
+    shown: Option<TrayView>,
+    redraw: &mut dyn FnMut(),
+) -> LoopStep {
+    let waiting = apply_waiting(st, config);
+    let mut effects = Vec::new();
+    let ticked = tick_due(last, now, waiting);
+    if ticked {
+        effects = tick(st, config, fetcher, now);
+    }
+    let view = (st.running_jobs, st.hive_open, st.phase.clone());
+    if shown.as_ref() != Some(&view) {
+        redraw();
+    }
+    // A tick that ran restarts the hour from now (S-163).
+    let ready = matches!(st.phase, Phase::Ready(_));
+    let deadline = next_deadline(if ticked { Some(now) } else { last }, now, ready);
+    LoopStep {
+        effects,
+        view,
+        deadline,
+        ticked,
+    }
+}
+
+/// The moment the loop must wake at the latest (S-163): one poll step while
+/// a verified package is ready, so a tray or socket request made outside
+/// this thread meets the next tick at once, and the next scheduled tick
+/// otherwise. Total and monotone: it never returns a past moment.
+pub fn next_deadline(last: Option<u64>, now: u64, ready: bool) -> u64 {
+    if ready {
+        return now.saturating_add(RETRY_INTERVAL.as_secs());
+    }
+    match last {
+        Some(t) => t.saturating_add(TICK_INTERVAL.as_secs()).max(now),
+        None => now,
+    }
+}
+
 /// Writes `text` to a sibling temporary file and renames it over `path`, so
 /// a crash never leaves a half written file; the temporary file is removed
 /// when anything fails.
@@ -509,24 +571,36 @@ fn run(state: &Shared) {
     std::thread::sleep(FIRST_CHECK_DELAY);
     update_sys::load_schedule();
     let mut last = None;
+    // What the tray showed at the last step: redrawn only on change (S-163).
+    let mut shown = None;
     loop {
         let now = update_sys::unix_now().max(first);
         let (config, jobs, hive_open) = update_sys::snapshot(state);
-        let effects = {
+        let step = {
             let mut update = lock(update_sys::shared());
             update.running_jobs = jobs;
             update.hive_open = hive_open;
-            if tick_due(last, now, apply_waiting(&update, &config)) {
-                last = Some(now);
-                let effects = tick(&mut update, &config, &CurlFetcher::system(), now);
+            let step = loop_step(
+                &mut update,
+                &config,
+                &CurlFetcher::system(),
+                last,
+                now,
+                shown,
+                &mut || crate::tray::refresh(),
+            );
+            if step.ticked {
                 update_sys::save_schedule(&update.check.schedule);
-                effects
-            } else {
-                Vec::new()
             }
+            step
         };
-        crate::tray::refresh();
-        update_sys::run_effects(effects, lang);
-        std::thread::sleep(kawaro_core::update::apply::RETRY_INTERVAL);
+        if step.ticked {
+            last = Some(now);
+        }
+        shown = Some(step.view);
+        update_sys::run_effects(step.effects, lang);
+        std::thread::sleep(Duration::from_secs(
+            step.deadline.saturating_sub(update_sys::unix_now()),
+        ));
     }
 }
