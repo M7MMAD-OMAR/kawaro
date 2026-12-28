@@ -38,10 +38,11 @@ fn help_commands() -> Vec<String> {
         if line.trim().is_empty() {
             break;
         }
-        if line.starts_with("  ") && !line.starts_with("   ") {
-            if let Some(name) = line.split_whitespace().next() {
-                names.push(name.to_string());
-            }
+        if line.starts_with("  ")
+            && !line.starts_with("   ")
+            && let Some(name) = line.split_whitespace().next()
+        {
+            names.push(name.to_string());
         }
     }
     assert!(
@@ -60,10 +61,11 @@ fn page_commands(text: &str) -> Vec<String> {
         let Some(rest) = line.strip_prefix("| `") else {
             continue;
         };
-        if let Some(name) = rest.split('`').next() {
-            if !name.is_empty() && name.chars().all(|c| c.is_ascii_lowercase() || c == '-') {
-                names.push(name.to_string());
-            }
+        if let Some(name) = rest.split('`').next()
+            && !name.is_empty()
+            && name.chars().all(|c| c.is_ascii_lowercase() || c == '-')
+        {
+            names.push(name.to_string());
         }
     }
     names
