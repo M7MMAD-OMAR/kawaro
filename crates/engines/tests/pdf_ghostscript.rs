@@ -1,6 +1,8 @@
 //! Ghostscript engine tests (S-010): compress and to-images. Real runs need
 //! `gs`; without it those tests print a notice and return early.
 
+mod common;
+
 #[cfg(unix)]
 use kawaro_core::MediaKind;
 #[cfg_attr(not(unix), allow(unused_imports))]
@@ -93,11 +95,10 @@ fn task(op: &str, input: &Path, output: &Path, params: &str) -> Task {
 
 fn engine(root: &Path) -> Option<GhostscriptEngine> {
     let engine = GhostscriptEngine::default().temp_root(root);
-    if engine.available() {
-        Some(engine)
-    } else {
-        eprintln!("Ghostscript not installed, skipping");
+    if common::may_skip("Ghostscript", engine.available()) {
         None
+    } else {
+        Some(engine)
     }
 }
 

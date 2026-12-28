@@ -14,6 +14,8 @@ use lopdf::{Document, Object, Stream, dictionary};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
+mod common;
+
 /// Writes a two page PDF whose pages show ALPHA and BETA.
 fn make_pdf(path: &Path) {
     let mut doc = Document::with_version("1.5");
@@ -202,8 +204,7 @@ fn s126_pre_cancelled_token_stops_before_an_output() {
 #[test]
 fn s126_writes_utf8_without_bom_or_carriage_return() {
     let engine = engine();
-    if !engine.available() {
-        eprintln!("skipping the pdftotext run tests: pdftotext is not installed");
+    if common::may_skip("pdftotext", engine.available()) {
         return;
     }
     let dir = tempfile::tempdir().unwrap();
@@ -258,8 +259,7 @@ fn s126_writes_utf8_without_bom_or_carriage_return() {
 #[test]
 fn s126_page_ranges_select_the_requested_pages() {
     let engine = engine();
-    if !engine.available() {
-        eprintln!("skipping the pdftotext range tests: pdftotext is not installed");
+    if common::may_skip("pdftotext", engine.available()) {
         return;
     }
     let dir = tempfile::tempdir().unwrap();

@@ -29,3 +29,25 @@ site/pagefind/
 /.secrets/
 __pycache__/
 *.pyc
+
+# Generated website outputs (S-167): Cloudflare Workers Builds and site-check
+# build the site from source on every push, so the outputs stay out of git.
+# Exception: site/tokens.css stays committed because
+# crates/ui/tests/glass_tokens.rs reads the committed copy.
+/site/index.html
+/site/404.html
+/site/windows/
+/site/en/
+/site/docs/
+/site/releases/
+/site/releases.md
+/site/privacy/
+/site/privacy.md
+/site/download/
+/site/sitemap.xml
+/site/robots.txt
+/site/llms.txt
+/site/llms-full.txt
+/site/.nojekyll
+/site/diagrams/
+/site/assets/support-sbarah-*.svg
