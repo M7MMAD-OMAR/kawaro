@@ -139,27 +139,30 @@ The maintainer has delegated approvals (stories, screenshots) to the manager, so
 ### Quality gates
 
 ```
-cargo fmt --check
-cargo clippy --all-targets -- -D warnings
-cargo test --all
-scripts/design-lint.sh                       # no hand written colours, shadows, gradients or long dashes
+cargo fmt --all -- --check       # the only gate that may run on the workstation
+kb clippy                        # and everything below runs on pc2
+kb test                          # the whole suite, once per story before its merge
+scripts/design-lint.sh           # no hand written colours, shadows, gradients or long dashes
 ```
 
 Plus: screenshots match, the performance budget holds, UI strings in Arabic and English, a descriptive label on every interactive element, and one line in `CHANGELOG.md`.
 
-### Fast loop (owner decision 2026-10-30)
+### Fast loop (owner decision 2026-10-30, where things run rewritten 2026-12-28)
 
-Do not rerun the whole suite at every development step. Locally run only fmt, clippy and the tests of the touched crates or files; CI runs the full suite after the push, and a red CI is fixed first. The reviewer follows the same scope.
+Do not rerun the whole suite at every development step. In the loop run `kb test -p <crate> <name>` for the tests of the story only (about one minute warm), then `kb clippy` for the touched crates. The whole suite (`kb test`, about 20 minutes) runs once per story, by the reviewer, before the merge. The tester and the implementer follow the same scope.
 
-Publication and CI-repair exception (owner decision 2026-11-05): no further partial main/publication pushes. First pass the complete local Linux CI equivalent, both complete Windows cross stages, and fresh review, serialized under the resource limits below. Keep every real test and assertion active; fix platform availability and resource-identity checks rather than suppressing warnings or skipping failures. Prefer a checked candidate PR before merging to main, then require green CI on the exact main commit before creating a release tag. The old scripts/release-gates.sh mutation/copy and parallel-job procedure is not an authorized gate; mutation is not a release requirement. Record external infrastructure failures honestly instead of promising they cannot occur.
+Publication exception (owner decision 2026-11-05): no partial main/publication pushes. Before a release pass the whole suite, both complete Windows cross stages, the compositor rig and a fresh review. Keep every real test and assertion active; fix platform availability and resource-identity checks rather than suppressing warnings or skipping failures. Record external infrastructure failures honestly instead of promising they cannot occur.
 
 ### Mutation testing
 
 Not a story gate (decision 2026-10-30: it cost hours per story). Run it outside the chain, nightly or weekly, on changed code only, with `--re` to limit mutants and `--test-tool=nextest` if it measures faster. Survivors become fix tasks and never block a push.
 
-### Running heavy work
+### Running heavy work (owner decision 2026-12-28)
 
-- Builds, tests, mutation runs and compositor scripts run inside `systemd-run --user --scope -p MemoryMax=6G -p CPUQuota=100%` with `nice -n 15`, `CARGO_BUILD_JOBS=1`, `cargo test -- --test-threads=2`, one cargo job at a time, and temp files under `$HOME` (never fill the `/tmp` tmpfs, it is small). On 2026-10-21 systemd-oomd killed the whole Claude app over mutant builds, and on 2026-10-30 the owner said the machine must never be loaded that hard again. Rust stories run one after another, never in parallel worktrees (each would build its own 70 GB `target/`).
-- Put the commands in a script file and run that, because systemd-run substitutes `$` in its arguments.
-- `cargo mutants` always runs with `--in-place`, on the changed file only. Copy mode copies the 76 GB `target/` into tmpfs.
-- GUI tests run only in private compositors (`tests/hyprland/repro.sh`, the KWin scripts such as `tests/overlay/kwin.sh`), never on the live desktop.
+- Kawaro never compiles on the workstation. Its `~/.cargo/config.toml` refuses a compile inside a Kawaro checkout (`kw-rustc-guard`); on 2026-10-21, 2026-10-30 and 2026-12-28 the machine ran out of memory and took the desktop and the agent host down. Every build, test, lint, mutation run and compositor script goes to pc2 through `kb` (`kb --help`, sources in `~/.config/kb`): it pushes a snapshot of the working tree as git objects (about a second), checks it out in the warm build directory of that worktree on pc2, runs the command under hard limits (8 GB of memory, 700 percent CPU, one build at a time) and streams the log back. A lost link does not stop the build: `kb status`, `kb follow <id>`.
+- `pc2 run` is not used for Kawaro: it copies the whole tree on every call, and when pc2 is offline it runs the command on the workstation instead.
+- When pc2 is offline, stop and report. Never build locally and never poll in a loop.
+- At most two coding sub-agents at a time, each in its own worktree, each committing within ten minutes. With thirteen agents the agent host ran out of memory on 2026-12-28 and seven were lost twice.
+- `cargo fmt`, `cargo metadata`, reading and editing files stay on the workstation: they are cheap.
+- `cargo mutants` runs through kb with `--in-place`, on the changed file only, with `--test-tool=nextest` if it measures faster.
+- GUI tests run only in private compositors (`tests/hyprland/repro.sh`, the KWin scripts such as `tests/overlay/kwin.sh`), started with `kb rig`, never on the live desktop.
