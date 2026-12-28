@@ -116,10 +116,13 @@ pub fn lock<T>(s: &Mutex<T>) -> MutexGuard<'_, T> {
 
 pub fn load_registry() -> Registry {
     let mut reg = Registry::builtin();
-    if let Some(dir) = Config::actions_dir()
-        && let Err(e) = reg.add_dir(&dir)
-    {
-        eprintln!("kawarod: ignoring user actions: {e}");
+    if let Some(dir) = Config::actions_dir() {
+        // S-157: one broken file must not remove the others. Every file
+        // that could not be loaded, and every override of a registered id,
+        // is one stderr line with its path and reason.
+        for note in reg.add_dir_lenient(&dir) {
+            eprintln!("kawarod: user actions: {}: {}", note.file, note.reason);
+        }
     }
     reg
 }

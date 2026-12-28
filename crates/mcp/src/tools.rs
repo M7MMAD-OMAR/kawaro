@@ -262,13 +262,12 @@ pub(crate) fn output_paths(result: &Value) -> Vec<String> {
 /// user's own action files when that folder exists.
 fn registry() -> Registry {
     let mut registry = Registry::builtin();
-    if let Some(dir) = kawaro_core::config::Config::actions_dir()
-        && let Err(e) = registry.add_dir(&dir)
-    {
-        eprintln!(
-            "kawaro mcp: ignoring user actions in {}: {e}",
-            dir.display()
-        );
+    if let Some(dir) = kawaro_core::config::Config::actions_dir() {
+        // S-157: one broken file must not remove the others; every skipped
+        // file gets its own stderr line with its path and reason.
+        for note in registry.add_dir_lenient(&dir) {
+            eprintln!("kawaro mcp: user actions: {}: {}", note.file, note.reason);
+        }
     }
     registry
 }

@@ -562,12 +562,21 @@ fn engine_for(id: &str) -> Res<Arc<dyn Engine>> {
         .ok_or_else(|| format!("engine `{id}` is not available"))
 }
 
-fn registry() -> Registry {
+/// The registry with the user's action files, plus a note per file that
+/// could not be loaded or that replaced a registered id (S-157).
+fn registry_with_notes() -> (Registry, Vec<kawaro_core::action::RegistryNote>) {
     let mut reg = Registry::builtin();
-    if let Some(dir) = kawaro_core::config::Config::actions_dir()
-        && let Err(e) = reg.add_dir(&dir)
-    {
-        eprintln!("kawaro: ignoring user actions: {e}");
+    let notes = kawaro_core::config::Config::actions_dir()
+        .map(|dir| reg.add_dir_lenient(&dir))
+        .unwrap_or_default();
+    (reg, notes)
+}
+
+fn registry() -> Registry {
+    let (reg, notes) = registry_with_notes();
+    // S-157: one line per file that could not be loaded.
+    for note in &notes {
+        eprintln!("kawaro: user actions: {}: {}", note.file, note.reason);
     }
     reg
 }
@@ -904,13 +913,49 @@ fn doctor() {
     if let Some(line) = drop_key_state_line(binds.as_deref(), bind) {
         out!("{line}");
     }
-    let reg = registry();
+    // S-157: the same lines the daemon and the MCP server print to stderr,
+    // here on stdout with the file paths.
+    let (reg, notes) = registry_with_notes();
+    out!("user actions");
+    if notes.is_empty() {
+        out!("  ok");
+    } else {
+        for note in &notes {
+            out!("  {}: {}", note.file, note.reason);
+        }
+    }
+    // S-158: the settings keys that were read but not used, one line per key.
+    out!("settings");
+    let warnings = settings_warnings();
+    if warnings.is_empty() {
+        out!("  ok");
+    } else {
+        for w in warnings {
+            out!("  {w}");
+        }
+    }
     let ocr = kawaro_engines::ocr::OcrEngine::discover();
     let reports = capabilities::evaluate(&reg, &all_engines, &ocr);
     let lang = Lang::detect();
     for line in capabilities::format_unavailable(&reports, lang) {
         out!("{line}");
     }
+}
+
+/// The settings warnings of the user's config.toml (S-158): the unknown top
+/// level keys from kawaro-core and the unusable `[mcp]` keys from the MCP
+/// config, one line each, with the file path.
+fn settings_warnings() -> Vec<String> {
+    let mut lines = Vec::new();
+    if let Some(path) = kawaro_core::config::Config::path() {
+        let (_, warnings) = kawaro_core::config::Config::load_from_with_warnings(&path);
+        lines.extend(warnings);
+    }
+    if let Some(path) = kawaro_mcp::Config::default_path() {
+        let (_, warnings) = kawaro_mcp::Config::from_file_with_warnings(&path);
+        lines.extend(warnings);
+    }
+    lines
 }
 
 /// Asks the running daemon to reload its settings, its actions and its engine

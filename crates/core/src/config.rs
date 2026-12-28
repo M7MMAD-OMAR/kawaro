@@ -282,6 +282,43 @@ fn is_false(value: &bool) -> bool {
     !*value
 }
 
+/// The top level keys a config.toml may hold: the settings above, spelled
+/// as they are written to the file, plus the `[mcp]` table the MCP server
+/// reads. Anything else is ignored as before and warns (S-158).
+const KNOWN_KEYS: &[&str] = &[
+    "language",
+    "theme",
+    "output",
+    "output-folder",
+    "quality",
+    "open-folder-when-done",
+    "notify",
+    "notify-long-only",
+    "notify_mode",
+    "hive_surface",
+    "drop_mode",
+    "hold_ms",
+    "hold_max_ms",
+    "portal_shortcut",
+    "shortcut",
+    "drop_key",
+    "update_check",
+    "update_channel",
+    "update_mode",
+    "welcome_seen",
+    "mcp",
+];
+
+/// One line per unknown top level key of `table` (S-158). The key is still
+/// ignored: the warning only says so.
+fn unknown_key_warnings(table: &toml::Table) -> Vec<String> {
+    table
+        .keys()
+        .filter(|key| !KNOWN_KEYS.contains(&key.as_str()))
+        .map(|key| format!("{key}: unknown key, ignored"))
+        .collect()
+}
+
 impl Default for Config {
     fn default() -> Self {
         Self {
@@ -320,34 +357,49 @@ impl Config {
         crate::paths::config_dir().map(|d| d.join("actions"))
     }
 
-    /// Defaults when the file is missing; defaults plus a warning when it is broken.
-    pub fn load_from(path: &Path) -> (Self, Option<String>) {
+    /// Defaults when the file is missing; defaults plus one warning line
+    /// when it is broken or has an unknown key (S-158), each line with the
+    /// file path.
+    pub fn load_from_with_warnings(path: &Path) -> (Self, Vec<String>) {
         match std::fs::read_to_string(path) {
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Self::default(), None),
-            Err(e) => (Self::default(), Some(format!("{}: {e}", path.display()))),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Self::default(), Vec::new()),
+            Err(e) => (Self::default(), vec![format!("{}: {e}", path.display())]),
             Ok(text) => match Self::parse(&text) {
-                Ok((c, warn)) => (
+                Ok((c, warnings)) => (
                     Config {
                         update_channel_present: Self::explicit_update_channel(&text).is_some(),
                         ..c
                     },
-                    warn.map(|w| format!("{}: {w}", path.display())),
+                    warnings
+                        .into_iter()
+                        .map(|w| format!("{}: {w}", path.display()))
+                        .collect(),
                 ),
-                Err(e) => (Self::default(), Some(format!("{}: {e}", path.display()))),
+                Err(e) => (Self::default(), vec![format!("{}: {e}", path.display())]),
             },
         }
+    }
+
+    /// Defaults when the file is missing; defaults plus a warning when it is
+    /// broken, and the values plus one warning per unknown key otherwise
+    /// (S-158), joined in the one warning string.
+    pub fn load_from(path: &Path) -> (Self, Option<String>) {
+        let (config, warnings) = Self::load_from_with_warnings(path);
+        let joined = warnings.join("\n");
+        (config, (!joined.is_empty()).then_some(joined))
     }
 
     /// Parses a file text. `notify_mode` is resolved apart from serde: a
     /// present key wins, an unknown word is All plus a warning, and a file
     /// without it takes the mode its two legacy keys describe (S-109).
-    fn parse(text: &str) -> Result<(Self, Option<String>), toml::de::Error> {
+    /// Unknown keys warn and stay ignored (S-158).
+    fn parse(text: &str) -> Result<(Self, Vec<String>), toml::de::Error> {
         let mut table: toml::Table = toml::from_str(text)?;
+        let mut warnings = unknown_key_warnings(&table);
         let raw = table.remove("notify_mode");
         let legacy_on = table.get("notify").and_then(|v| v.as_bool());
         let legacy_long = table.get("notify-long-only").and_then(|v| v.as_bool());
         let mut c: Config = table.try_into()?;
-        let mut warn = None;
         c.notify_mode = match raw {
             None => {
                 NotifyMode::from_legacy(legacy_on.unwrap_or(true), legacy_long.unwrap_or(false))
@@ -355,13 +407,13 @@ impl Config {
             Some(v) => match v.try_into::<NotifyMode>() {
                 Ok(m) => m,
                 Err(_) => {
-                    warn = Some("notify_mode: unknown value, using all".to_string());
+                    warnings.push(String::from("notify_mode: unknown value, using all"));
                     NotifyMode::All
                 }
             },
         };
         (c.notify, c.notify_long_only) = c.notify_mode.legacy();
-        Ok((c, warn))
+        Ok((c, warnings))
     }
 
     /// The `update_channel` written in a config file text; `None` when the
@@ -463,7 +515,8 @@ mod tests {
         let p = dir.path().join("config.toml");
         std::fs::write(&p, "language = \"ar\"\nquality = \"max\"\nfuture-key = 3\n").unwrap();
         let (c, warn) = Config::load_from(&p);
-        assert!(warn.is_none());
+        // S-158: the unknown key is still ignored, and now it warns.
+        assert!(warn.unwrap().contains("future-key"));
         assert_eq!(c.language, LangSetting::Ar);
         assert_eq!(c.quality, Quality::Max);
         assert_eq!(c.output, OutputPlace::Beside);
