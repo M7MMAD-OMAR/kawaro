@@ -72,13 +72,15 @@ fn doctor_shows_the_unknown_key_and_the_mcp_typos() {
 }
 
 #[test]
-fn doctor_shows_no_settings_block_without_problems() {
+fn doctor_prints_settings_ok_when_the_config_is_clean() {
     let env = Env::new();
     // No config.toml at all: nothing to warn about.
     let o = env.cmd(&["doctor"]).output().unwrap();
     assert!(o.status.success(), "{}", stderr(&o));
-    assert!(
-        !stdout(&o).contains("settings"),
-        "a clean config must not print the settings block"
-    );
+    let text = stdout(&o);
+    // The block still prints, with no warning lines in it.
+    let after = text.split("settings\n").nth(1).expect("settings block");
+    assert!(after.starts_with("  ok\n"), "{text}");
+    assert!(!text.contains("future-key"), "{text}");
+    assert!(!text.contains("read_only"), "{text}");
 }
