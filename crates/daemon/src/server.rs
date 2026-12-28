@@ -40,6 +40,13 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 #[cfg(test)]
 const REQUEST_TIMEOUT: Duration = Duration::from_millis(2000);
 
+/// How long the rest of a refused line is read away after the refusal went
+/// out (S-152 AC1). A socket closed while the client is still writing is
+/// reset, and a reset drops what was written to it, so without this the
+/// client of an oversized line can lose the refusal. The read ends as soon
+/// as the client stops or closes.
+const DRAIN_TIMEOUT: Duration = Duration::from_millis(500);
+
 /// The identity of this daemon process (S-148 AC3).
 ///
 /// It is computed once, at the first use, from the process id and the
@@ -284,6 +291,21 @@ fn error(stream: &mut Stream, message: impl Into<String>) {
     );
 }
 
+/// Reads the rest of a refused line away, so the refusal written before
+/// reaches the client (see [`DRAIN_TIMEOUT`]). Stops when the client
+/// stops or closes, or when the timeout passes.
+fn drain(stream: &mut Stream) {
+    if stream.set_read_timeout(Some(DRAIN_TIMEOUT)).is_err() {
+        return;
+    }
+    let mut sink = [0u8; 64 * 1024];
+    while let Ok(read) = stream.read(&mut sink) {
+        if read == 0 {
+            break;
+        }
+    }
+}
+
 /// One request per connection. `pub(crate)` for the S-086 routing tests,
 /// which feed it from a fake listener.
 pub(crate) fn handle(mut stream: Stream, state: &Shared, queue: &Arc<Queue>) {
@@ -292,7 +314,11 @@ pub(crate) fn handle(mut stream: Stream, state: &Shared, queue: &Arc<Queue>) {
         // One typed refusal, then the connection closes (S-152 AC1). The
         // reply rides the ordinary `Response::Error` shape, so an older
         // CLI prints it like any daemon refusal.
-        Ok(Line::TooLong) => return error(&mut stream, TOO_LONG),
+        Ok(Line::TooLong) => {
+            error(&mut stream, TOO_LONG);
+            drain(&mut stream);
+            return;
+        }
         Err(_) => return,
     };
     let req: Request = match serde_json::from_str(&line) {
