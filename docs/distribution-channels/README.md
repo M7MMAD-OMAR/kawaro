@@ -1,6 +1,6 @@
 # Distribution channels
 
-Each release channel is `scripts/channels/NAME.sh` (contract in `scripts/channels/run-all.sh`). Since S-170 (ADR 0019) the maintainer runs them by hand from the second machine, one command per channel, with that channel's secrets in the environment of the command.
+Each release channel is `scripts/channels/NAME.sh` (contract in `scripts/channels/run-all.sh`). Since S-170 (ADR 0019) the maintainer runs them by hand from the second machine, one command per channel, with that channel's secrets in the environment of the command. A channel publishes only release tags: the tag argument must match `v*` (the restriction the former GitHub Actions environments enforced, now checked by `tests/release/s103a_channels_dryrun.sh` and by each script's own tag validation).
 
 ## Secrets
 
