@@ -12,7 +12,8 @@
 #   - sign-local.sh CERT_SOURCE --sign signs and every signature carries a
 #     verified RFC 3161 timestamp (osslsigncode verify reports
 #     "Timestamp Server Signature verification: ok"),
-#   - the pipeline order of packages.yml on real inputs: sign the exes, then
+#   - the pipeline order of the release signing on real inputs: sign the
+#     exes, then
 #     make-zip.sh (its inner SHA256SUMS hashes signed bytes), then make-msi.sh
 #     (the signed exes land in the MSI), then sign the MSI, and SHA256SUMS is
 #     generated only after signing,

@@ -105,7 +105,7 @@ A new format is a TOML file in `actions/` plus a small adapter. Never put action
 
 ## Status (2026-12-28)
 
-- Current release: 0.5.1 (tag v0.5.1, 2026-11-22); CI is green on main; apt and Scoop serve it on every tag.
+- Current release: 0.5.1 (tag v0.5.1, 2026-11-22); apt and Scoop serve it on every tag. GitHub Actions was removed on 2026-12-28 (S-170, ADR 0019): all tests run on the second machine with `bun tests/run.ts`.
 - In progress: the 0.5.2 hardening on branch `hardening/0.5.2` (draft [PR #13](https://github.com/M7MMAD-OMAR/kawaro/pull/13), stories S-152 to S-171).
 - Windows stays self-signed (SmartScreen warns); macOS is unsupported; real GNOME and KDE focus ([issue #1](https://github.com/M7MMAD-OMAR/kawaro/issues/1)) and physical Windows stay unchecked.
 - WinGet [winget-pkgs#462805](https://github.com/microsoft/winget-pkgs/pull/462805) is labeled Needs-Attention since 2026-12-13 (a public privacy policy URL and a manifest PrivacyUrl are asked, S-167); AUR and COPR wait for accounts.
@@ -113,7 +113,7 @@ A new format is a TOML file in `actions/` plus a small adapter. Never put action
 
 ## Active programme: the 0.5.2 hardening
 
-- Branch `hardening/0.5.2`, draft [PR #13](https://github.com/M7MMAD-OMAR/kawaro/pull/13): IPC request limits and socket permissions, image, PDF and engine input admission, startup latency (the daemon answers before the engine probes), CI with real engine tools and pinned actions, dependency refresh and an honest MSRV. Stories S-152 to S-171; the PR body lists them.
+- Branch `hardening/0.5.2`, draft [PR #13](https://github.com/M7MMAD-OMAR/kawaro/pull/13): IPC request limits and socket permissions, image, PDF and engine input admission, startup latency (the daemon answers before the engine probes), the test runner on the second machine (S-170), dependency refresh and an honest MSRV. Stories S-152 to S-171; the PR body lists them.
 - Every fix lands with tests that fail before the fix and pass after it. Documentation and site truth are programme stories too (S-167 site, S-168 docs).
 - Standing rules from the previous programme: no automatic tagging or publication, and no platform acceptance claim without the evidence named in `docs/PLAN.md`.
 
@@ -122,7 +122,7 @@ A new format is a TOML file in `actions/` plus a small adapter. Never put action
 - Write an ADR before any major architectural decision.
 - Tests for every engine adapter, with small test files in `tests/fixtures`.
 - Check the licence of any new library before adding it and record it in `docs/engines.md`.
-- After every push to main, read `scripts/ci-status.sh --wait`. Red CI blocks the next story.
+- Before anything merges, `pc2 run bun tests/run.ts all` is green on the second machine from that branch (S-170, ADR 0019). Windows is covered by the cross build scripts in `scripts/windows` on pc2 and by the maintainer's Windows machine, not by a hosted runner.
 - At every version bump run `crates/ui/tests/settings_snapshots.sh --update` (the header label follows the workspace version), then recapture `docs/screenshots/s094/A-general-*-default.png` and refresh the hashes in `docs/launch/assets.md`; `scripts/release-gates.sh` fails on a stale label.
 
 ## Agent chain (mandatory for every task)
@@ -139,19 +139,14 @@ The maintainer has delegated approvals (stories, screenshots) to the manager, so
 ### Quality gates
 
 ```
-cargo fmt --check
-cargo clippy --all-targets -- -D warnings
-cargo test --all
-scripts/design-lint.sh                       # no hand written colours, shadows, gradients or long dashes
+pc2 run bun tests/run.ts all    # fmt, clippy, test, lint, site, release, e2e on pc2
 ```
 
 Plus: screenshots match, the performance budget holds, UI strings in Arabic and English, a descriptive label on every interactive element, and one line in `CHANGELOG.md`.
 
 ### Fast loop (owner decision 2026-10-30)
 
-Do not rerun the whole suite at every development step. Locally run only fmt, clippy and the tests of the touched crates or files; CI runs the full suite after the push, and a red CI is fixed first. The reviewer follows the same scope.
-
-Publication and CI-repair exception (owner decision 2026-11-05): no further partial main/publication pushes. First pass the complete local Linux CI equivalent, both complete Windows cross stages, and fresh review, serialized under the resource limits below. Keep every real test and assertion active; fix platform availability and resource-identity checks rather than suppressing warnings or skipping failures. Prefer a checked candidate PR before merging to main, then require green CI on the exact main commit before creating a release tag. The old scripts/release-gates.sh mutation/copy and parallel-job procedure is not an authorized gate; mutation is not a release requirement. Record external infrastructure failures honestly instead of promising they cannot occur.
+Do not rerun the whole suite at every development step. Run only fmt, clippy and the tests of the touched crates or files, on the second machine; before anything merges the full `pc2 run bun tests/run.ts all` is green from that branch. The reviewer follows the same scope. Keep every real test and assertion active; fix the cause rather than suppressing warnings or skipping failures, and record infrastructure failures honestly instead of promising they cannot occur.
 
 ### Mutation testing
 
@@ -159,7 +154,7 @@ Not a story gate (decision 2026-10-30: it cost hours per story). Run it outside 
 
 ### Running heavy work
 
-- Builds, tests, mutation runs and compositor scripts run inside `systemd-run --user --scope -p MemoryMax=6G -p CPUQuota=100%` with `nice -n 15`, `CARGO_BUILD_JOBS=1`, `cargo test -- --test-threads=2`, one cargo job at a time, and temp files under `$HOME` (never fill the `/tmp` tmpfs, it is small). On 2026-10-21 systemd-oomd killed the whole Claude app over mutant builds, and on 2026-10-30 the owner said the machine must never be loaded that hard again. Rust stories run one after another, never in parallel worktrees (each would build its own 70 GB `target/`).
+- Builds, tests and compositor scripts run on the second machine with `pc2 run` (S-170, ADR 0019); never run cargo on this workstation. On the second machine: `nice -n 15`, `CARGO_BUILD_JOBS=2`, `TMPDIR=$HOME/tmp-kawaro` (never fill the `/tmp` tmpfs, it is small), and every cargo command under `flock ~/kawaro-gates/cargo.lock`. On 2026-10-21 systemd-oomd killed the whole Claude app over mutant builds, and on 2026-10-30 the owner said the machine must never be loaded that hard again. Rust stories run one after another, never in parallel worktrees.
 - Put the commands in a script file and run that, because systemd-run substitutes `$` in its arguments.
 - `cargo mutants` always runs with `--in-place`, on the changed file only. Copy mode copies the 76 GB `target/` into tmpfs.
 - GUI tests run only in private compositors (`tests/hyprland/repro.sh`, the KWin scripts such as `tests/overlay/kwin.sh`), never on the live desktop.

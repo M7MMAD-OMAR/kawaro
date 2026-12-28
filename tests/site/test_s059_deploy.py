@@ -366,83 +366,8 @@ class AC5SecurityTxt(unittest.TestCase):
         S.no_problems(self, bad)
 
 
-def scan_workflows(wf_dir):
-    """Forbidden strings across all workflows; secrets only in packages.yml update-manifest."""
-    import yaml
-    bad = []
-    for f in sorted(Path(wf_dir).glob("*.y*ml")):
-        t = f.read_text(encoding="utf-8")
-        for s in ("pull_request_target", "CLOUDFLARE", "wrangler-action"):
-            if s in t:
-                bad.append(f"{s} in {f.name}")
-        if "secrets." not in t:
-            continue
-        if f.name != "packages.yml":
-            bad.append(f"secrets. in {f.name}")
-            continue
-        doc = yaml.safe_load(t)
-        for job, body in (doc.get("jobs") or {}).items():
-            if "secrets." in yaml.safe_dump(body) and job != "update-manifest":
-                bad.append(f"secrets. in packages.yml job {job}")
-        for name in re.findall(r"secrets\.([A-Za-z0-9_]+)", t):
-            if name not in ("UPDATE_SIGNING_KEY", "UPDATE_SIGNING_PASSWORD"):
-                bad.append(f"secrets.{name} in packages.yml")
-    return bad
-
-
-class AC6Workflows(unittest.TestCase):
-    def test_AC6_site_check_workflow_and_forbidden_strings(self):
-        try:
-            import yaml
-        except ImportError:
-            self.fail("PyYAML missing: cannot parse workflows (not installed globally on purpose)")
-        wf = REPO / ".github" / "workflows"
-        f = wf / "site-check.yml"
-        bad = []
-        if not f.exists():
-            bad.append("no .github/workflows/site-check.yml")
-        else:
-            raw = f.read_text(encoding="utf-8")
-            doc = yaml.safe_load(raw)
-            on = doc.get("on", doc.get(True)) or {}
-            if "pull_request" not in on:
-                bad.append("no pull_request trigger")
-            push = (on.get("push") or {}) if isinstance(on, dict) else {}
-            if "main" not in (push.get("branches") or []):
-                bad.append("no push to main trigger")
-            if doc.get("permissions") != {}:
-                bad.append(f"top permissions={doc.get('permissions')!r}")
-            runs = False
-            for name, job in (doc.get("jobs") or {}).items():
-                if job.get("permissions") != {"contents": "read"}:
-                    bad.append(f"job {name} permissions={job.get('permissions')!r}")
-                for st in job.get("steps") or []:
-                    if "scripts/site/check-deploy.sh --build" in str(st.get("run", "")):
-                        runs = True
-                    if str(st.get("uses", "")).startswith("actions/checkout@"):
-                        if (st.get("with") or {}).get("persist-credentials") is not False:
-                            bad.append("checkout without persist-credentials: false")
-            if not runs:
-                bad.append("no step runs scripts/site/check-deploy.sh --build")
-            uses = [ln for ln in raw.splitlines() if re.match(r"^\s*(-\s*)?uses:", ln)]
-            if not uses:
-                bad.append("no uses: lines")
-            for ln in uses:
-                if not re.search(r"@[0-9a-f]{40}\s+#\s*v\d", ln):
-                    bad.append(f"unpinned uses: {ln.strip()}")
-        bad += scan_workflows(wf)
-        # The scan must catch a planted pull_request_target in a temp copy.
-        tmp = S.TMP / "ac6-wf"
-        shutil.rmtree(tmp, ignore_errors=True)
-        shutil.copytree(wf, tmp)
-        (tmp / "evil.yml").write_text("on:\n  pull_request_target:\njobs: {}\n", encoding="utf-8")
-        if not any("pull_request_target" in b for b in scan_workflows(tmp)):
-            bad.append("scan did not catch planted pull_request_target")
-        S.no_problems(self, bad)
-
-
 class AC7RepoRules(unittest.TestCase):
-    def test_AC7_codeowners_and_dependabot(self):
+    def test_AC7_codeowners(self):
         bad = []
         co = REPO / ".github" / "CODEOWNERS"
         if not co.exists():
@@ -460,17 +385,6 @@ class AC7RepoRules(unittest.TestCase):
             for p in owners:
                 if p != "*" and not (REPO / p.rstrip("/")).exists():
                     bad.append(f"CODEOWNERS path missing in repo: {p}")
-        dep = REPO / ".github" / "dependabot.yml"
-        if not dep.exists():
-            bad.append("no .github/dependabot.yml")
-        else:
-            import yaml
-            doc = yaml.safe_load(dep.read_text(encoding="utf-8")) or {}
-            ok = [u for u in doc.get("updates") or []
-                  if u.get("package-ecosystem") == "github-actions" and u.get("directory") == "/"
-                  and (u.get("schedule") or {}).get("interval") == "weekly"]
-            if doc.get("version") != 2 or not ok:
-                bad.append("dependabot: no github-actions, directory /, weekly entry")
         S.no_problems(self, bad)
 
 

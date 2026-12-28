@@ -4,8 +4,8 @@ The original planning document was never exported, so this plan rebuilds it from
 
 ## Current state (checked by hand, 2026-12-28)
 
-- Current release: 0.5.1 (tag v0.5.1, 2026-11-22). CI is green on main; apt and Scoop serve 0.5.1 and update on every tag.
-- In progress: the 0.5.2 hardening on branch `hardening/0.5.2`, draft [PR #13](https://github.com/M7MMAD-OMAR/kawaro/pull/13), stories S-152 to S-171: IPC request limits, engine input admission, startup latency, CI with real engine tools, and the site and documentation truth stories (S-167, S-168).
+- Current release: 0.5.1 (tag v0.5.1, 2026-11-22). apt and Scoop serve 0.5.1 and update on every tag. GitHub Actions was removed on 2026-12-28 (S-170, ADR 0019): all tests run on the second machine (`bun tests/run.ts`).
+- In progress: the 0.5.2 hardening on branch `hardening/0.5.2`, draft [PR #13](https://github.com/M7MMAD-OMAR/kawaro/pull/13), stories S-152 to S-171: IPC request limits, engine input admission, startup latency, the test runner on the second machine (S-170), and the site and documentation truth stories (S-167, S-168).
 - Next free story: **S-172**.
 - Open risks: focus and activation on real GNOME and KDE ([issue #1](https://github.com/M7MMAD-OMAR/kawaro/issues/1)); physical Windows hardware never checked; fresh show and preview timing, IME and hotplug unverified, and the S-138 whole-output coverage open ([issue #9](https://github.com/M7MMAD-OMAR/kawaro/issues/9)); Windows self-signed, so SmartScreen warns; macOS unsupported.
 - Blocked on the owner or outside resources: the WinGet pull request [winget-pkgs#462805](https://github.com/microsoft/winget-pkgs/pull/462805) carries the label Needs-Attention since 2026-12-13 (the moderator asks for a public privacy policy URL and a manifest PrivacyUrl; S-167 in progress); AUR and COPR need accounts only a person can create; Windows code signing stays parked. Details: [distribution status](distribution-status.md) and the blocked table below.

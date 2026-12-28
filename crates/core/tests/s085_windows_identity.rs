@@ -415,37 +415,3 @@ fn d3_cli_windows_install_calls_the_identity_sync() {
         "kawaro integration install runs the sync"
     );
 }
-
-// ---- AC1, D4: the windows-cross CI job runs the resource check ----
-
-/// The lines of one top level job of `.github/workflows/ci.yml`.
-fn ci_job(name: &str) -> Vec<String> {
-    let ci = read(".github/workflows/ci.yml");
-    let mut out = Vec::new();
-    let mut inside = false;
-    for line in ci.lines() {
-        let is_job = line.starts_with("  ") && !line.starts_with("   ") && line.ends_with(':');
-        if is_job {
-            inside = line.trim() == format!("{name}:");
-        }
-        if inside {
-            out.push(line.to_string());
-        }
-    }
-    out
-}
-
-#[test]
-fn d4_windows_cross_runs_test_s085_after_the_build() {
-    let job = ci_job("windows-cross");
-    assert!(!job.is_empty(), "ci.yml has a windows-cross job");
-    let build = job
-        .iter()
-        .position(|l| l.contains("scripts/windows/build.sh"))
-        .expect("windows-cross runs scripts/windows/build.sh");
-    let check = job
-        .iter()
-        .position(|l| l.contains("tests/windows/test_s085.sh"))
-        .expect("windows-cross runs tests/windows/test_s085.sh (D4)");
-    assert!(check > build, "test_s085.sh runs after the build (D4)");
-}

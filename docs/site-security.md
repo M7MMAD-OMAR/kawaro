@@ -10,7 +10,7 @@ The site is a Cloudflare Worker named `kawaro-site` with Workers Static Assets a
 
 ## No secret in GitHub
 
-No workflow can deploy. `.github/workflows/site-check.yml` builds and checks the site on pull requests and on `main` with `permissions: {}` at the top, `contents: read` for its job, `persist-credentials: false` and every action pinned by a full commit SHA. No workflow uses `pull_request_target`, a Cloudflare credential or `wrangler-action`. The only secrets in the repository's workflows are the update signing secrets in the `update-manifest` job of `packages.yml`, inside the protected environment `release-signing`.
+No GitHub Actions workflow exists any more (S-170, ADR 0019): the `.github/workflows/` directory is gone, so no workflow can deploy, and no repository secret can be read by one. Cloudflare Workers Builds builds the site on every push to `main`; nothing runs in GitHub Actions. The deploy credentials live only in Cloudflare, and the release signing keys only on the second machine.
 
 ## Deploy token
 
@@ -42,7 +42,7 @@ Workers keeps earlier versions: `npx wrangler rollback` or the dashboard (Deploy
 Only the owner can do these; the repository work above does not need them to pass, but the site is not live until they are done. Use placeholders in anything written to the repository.
 1. Confirm the `sbarah.com` zone is on your Cloudflare account and active, and that no DNS record named `hive` exists yet.
 2. Turn on 2FA (a hardware key or passkey if possible) on the Cloudflare and GitHub accounts, store the recovery codes offline, and review active sessions.
-3. In GitHub: enable secret scanning and push protection, private vulnerability reporting, Dependabot alerts; set "Approval for all outside collaborators" for workflows from forks; default `GITHUB_TOKEN` permission to read only; on `main` block force pushes and deletion and require linear history; disable GitHub Pages for the repository.
+3. In GitHub: enable secret scanning and push protection, private vulnerability reporting and Dependabot alerts; on `main` block force pushes and deletion and require linear history; disable GitHub Pages for the repository.
 4. In Cloudflare, Workers Builds: connect the GitHub App to this single repository; production branch `main`; build command `scripts/site/check-deploy.sh --build`; deploy command `npx wrangler@<pinned version> deploy`; build variables `PYTHON_VERSION` and `NODE_VERSION` (not secrets); non production branches build as preview versions.
 5. Replace the default build token with a custom token for one account (`<ACCOUNT_ID>`) with only the Workers permissions a deploy needs (confirm the names in the dashboard), an expiry date (`<EXPIRY_DATE>`, at most 12 months) and a calendar reminder 30 days before it. Do not store it anywhere else; use `wrangler login` for manual work.
 6. First deploy: on a branch build or manually, with `workers_dev` temporarily on, open the `workers.dev` address; check headers (step 9), search in both languages and `/.well-known/security.txt`; then turn `workers_dev` off.

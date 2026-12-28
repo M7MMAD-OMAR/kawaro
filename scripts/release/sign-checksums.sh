@@ -2,9 +2,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Signs the release SHA256SUMS with the apt archive key and uploads
 # SHA256SUMS.asc and kawaro-archive.asc next to it (S-112, S-016 decision 8).
-# Run only by the sign-checksums job of .github/workflows/packages.yml; no
-# argument. Environment: GITHUB_REF_NAME, GITHUB_REPOSITORY, APT_SIGNING_KEY
-# (armored private key), GH_TOKEN. Never run it by hand with a real key.
+# Run by hand from the second machine during a release (S-170 removed the
+# workflow that called it); no argument. Environment: GITHUB_REF_NAME,
+# GITHUB_REPOSITORY, APT_SIGNING_KEY (armored private key), GH_TOKEN. Never
+# run it with a real key outside a real release.
 set -euo pipefail
 
 if [ -z "${APT_SIGNING_KEY:-}" ]; then
