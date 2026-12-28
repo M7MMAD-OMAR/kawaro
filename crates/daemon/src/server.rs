@@ -8,10 +8,37 @@ use kawaro_core::queue::Queue;
 use kawaro_core::transport::{Listener, Stream, accept_backoff};
 use kawaro_core::unsupported::{self, Outcome};
 use kawaro_ui::HiveCell;
-use std::io::{self, BufRead, BufReader, Read, Write};
+use std::io::{self, BufReader, Read, Write};
 use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
-use std::time::Instant;
+use std::time::{Duration, Instant};
+
+/// The longest request line the daemon keeps (S-152 AC1), the same cap
+/// the MCP server uses: a longer line gets one error reply and the
+/// connection closes, so a client cannot grow the buffer without bound.
+const MAX_REQUEST: usize = 1024 * 1024;
+
+/// The text of the reply to a line over [`MAX_REQUEST`]. It rides the
+/// ordinary `Response::Error` shape, so an older CLI prints it like any
+/// daemon refusal.
+const TOO_LONG: &str = "the request line is over 1 MiB";
+
+/// How many request threads may run at once (S-152 AC2). Beyond this a
+/// new connection gets the busy reply at once instead of a thread.
+const MAX_HANDLERS: usize = 16;
+
+/// The text of the reply when every handler slot is taken (S-152 AC2).
+const BUSY: &str = "the daemon is busy: too many concurrent requests";
+
+/// How long the daemon waits for the one request line before the
+/// connection is dropped and the handler slot is freed (S-152 AC3). The
+/// CLI writes its request right after the connect and itself waits ten
+/// seconds for the reply, so the same ten seconds never breaks a real
+/// client; it never touches the reply writes. Tests shorten it.
+#[cfg(not(test))]
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
+#[cfg(test)]
+const REQUEST_TIMEOUT: Duration = Duration::from_millis(2000);
 
 /// The identity of this daemon process (S-148 AC3).
 ///
@@ -48,18 +75,49 @@ fn stale_instance(instance: Option<&str>) -> Option<String> {
 pub fn serve(listener: Listener, state: Shared, queue: Arc<Queue>) {
     // Failed accepts in a row; each one pauses, so an error does not spin.
     let mut errors: u32 = 0;
+    // How many handler threads run right now (S-152 AC2).
+    let handlers = Arc::new(std::sync::Mutex::new(0usize));
     loop {
         match listener.accept() {
-            Ok(stream) => {
+            Ok(mut stream) => {
                 errors = 0;
+                // A client that never sends its line must not hold a
+                // thread for good (S-152 AC3): the timeout covers the one
+                // request read, never the reply writes.
+                let _ = stream.set_read_timeout(Some(REQUEST_TIMEOUT));
+                let mut running = lock(&handlers);
+                if *running >= MAX_HANDLERS {
+                    drop(running);
+                    // The busy reply at once instead of a queued thread
+                    // (S-152 AC2).
+                    error(&mut stream, BUSY);
+                    continue;
+                }
+                *running += 1;
+                // The slot is released when the thread ends, normally or
+                // by unwinding.
+                let slot = Slot(Arc::clone(&handlers));
                 let (state, queue) = (state.clone(), queue.clone());
-                std::thread::spawn(move || handle(stream, &state, &queue));
+                std::thread::spawn(move || {
+                    handle(stream, &state, &queue);
+                    drop(slot);
+                });
             }
             Err(_) => {
                 errors = errors.saturating_add(1);
                 std::thread::sleep(accept_backoff(errors));
             }
         }
+    }
+}
+
+/// One handler slot (S-152 AC2): taken before the thread spawns and
+/// released when the thread ends.
+struct Slot(Arc<std::sync::Mutex<usize>>);
+
+impl Drop for Slot {
+    fn drop(&mut self) {
+        *lock(&self.0) -= 1;
     }
 }
 
@@ -169,12 +227,46 @@ pub(crate) fn open_with(
     Ok(())
 }
 
+/// The outcome of reading one request line (S-152 AC1).
+enum Line {
+    /// A complete line of at most [`MAX_REQUEST`] bytes, read as lossy
+    /// UTF-8: bytes that are no text still end as one parse error reply
+    /// instead of a silent close.
+    Text(String),
+    /// The line is longer than [`MAX_REQUEST`]; nothing past the cap was
+    /// read. The caller writes the refusal and closes the connection.
+    TooLong,
+}
+
 /// Reads the one request line from the stream itself, so the same stream
-/// writes the reply.
-fn read_request(stream: &mut impl Read) -> io::Result<String> {
-    let mut line = String::new();
-    BufReader::new(stream).read_line(&mut line)?;
-    Ok(line)
+/// writes the reply. At most [`MAX_REQUEST`] bytes are kept (S-152 AC1):
+/// a longer line answers [`Line::TooLong`] without reading the rest, so
+/// the cap alone ends the read even when no newline ever comes.
+fn read_request(stream: &mut impl Read) -> io::Result<Line> {
+    let mut reader = BufReader::new(stream);
+    let mut kept: Vec<u8> = Vec::new();
+    loop {
+        match reader.fill_buf() {
+            Ok(available) => {
+                if available.is_empty() {
+                    break; // The client closed its end: the line is over.
+                }
+                let end = available.iter().position(|&byte| byte == b'\n');
+                let take = end.unwrap_or(available.len());
+                if kept.len() + take > MAX_REQUEST {
+                    return Ok(Line::TooLong);
+                }
+                kept.extend_from_slice(&available[..take]);
+                reader.consume(take + usize::from(end.is_some()));
+                if end.is_some() {
+                    break;
+                }
+            }
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(Line::Text(String::from_utf8_lossy(&kept).into_owned()))
 }
 
 fn reply(stream: &mut Stream, r: &Response) {
@@ -195,8 +287,13 @@ fn error(stream: &mut Stream, message: impl Into<String>) {
 /// One request per connection. `pub(crate)` for the S-086 routing tests,
 /// which feed it from a fake listener.
 pub(crate) fn handle(mut stream: Stream, state: &Shared, queue: &Arc<Queue>) {
-    let Ok(line) = read_request(&mut stream) else {
-        return;
+    let line = match read_request(&mut stream) {
+        Ok(Line::Text(line)) => line,
+        // One typed refusal, then the connection closes (S-152 AC1). The
+        // reply rides the ordinary `Response::Error` shape, so an older
+        // CLI prints it like any daemon refusal.
+        Ok(Line::TooLong) => return error(&mut stream, TOO_LONG),
+        Err(_) => return,
     };
     let req: Request = match serde_json::from_str(&line) {
         Ok(r) => r,
@@ -434,7 +531,9 @@ mod tests {
     #[test]
     fn s028_ac6_read_request_reads_the_first_line_only() {
         let mut c = Cursor::new(b"{\"cmd\":\"ping\"}\n{\"x\":1}\n".to_vec());
-        let line = read_request(&mut c).unwrap();
+        let super::Line::Text(line) = read_request(&mut c).unwrap() else {
+            panic!("a short line is within the cap");
+        };
         assert_eq!(line.trim_end(), "{\"cmd\":\"ping\"}");
         assert!(
             !line.contains("\"x\""),
@@ -455,7 +554,9 @@ mod tests {
         let mut client = Stream::connect(&e).unwrap();
         let mut server = listener.accept().unwrap();
         client.write_all(b"{\"cmd\":\"ping\"}\n").unwrap();
-        let line = read_request(&mut server).unwrap();
+        let super::Line::Text(line) = read_request(&mut server).unwrap() else {
+            panic!("a short line is within the cap");
+        };
         assert_eq!(line.trim_end(), "{\"cmd\":\"ping\"}");
         server.write_all(b"{\"status\":\"ok\"}\n").unwrap();
         let mut reply = String::new();
