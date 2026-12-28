@@ -4,6 +4,8 @@
 //! equal or larger, writes no task.output and leaves the input untouched;
 //! a smaller rewrite returns Ok(TaskOutcome::Written) and the final file.
 
+mod common;
+
 use kawaro_core::engine::{SkipReason, TaskOutcome};
 use kawaro_core::{CancelToken, Engine, EngineError, Task};
 use kawaro_engines::pdf::GhostscriptEngine;
@@ -90,8 +92,7 @@ fn ac2_a_smaller_rewrite_is_written() {
 #[test]
 fn ac4_a_real_ghostscript_skips_an_already_optimized_pdf() {
     let engine = GhostscriptEngine::default();
-    if !engine.available() {
-        eprintln!("skipped: Ghostscript is not installed");
+    if common::may_skip("Ghostscript", engine.available()) {
         return;
     }
     let dir = tempdir().unwrap();
