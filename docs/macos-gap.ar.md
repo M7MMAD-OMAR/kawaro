@@ -2,7 +2,7 @@
 
 # فجوة macOS: ما الذي يفشل على `aarch64-apple-darwin`
 
-القياس من سير عمل `macOS` (`.github/workflows/macos.yml` وADR 0009 والقصة S-069) على `macos-14` مع Rust المستقر، على مصادر 0.4.0-beta.1. التشغيلان: https://github.com/M7MMAD-OMAR/kawaro/actions/runs/40244771468 وhttps://github.com/M7MMAD-OMAR/kawaro/actions/runs/40245043420 (الثاني يضيف `cargo check --keep-going`). انتهى التشغيلان بالأخضر لأن خطوتي cargo للمعلومة فقط.
+القياس من سير عمل `macOS` السابق (`.github/workflows/macos.yml`، حُذف في 2026-12-28 بالقصة S-170، وADR 0009 والقصة S-069) على `macos-14` مع Rust المستقر، على مصادر 0.4.0-beta.1. التشغيلان: https://github.com/M7MMAD-OMAR/kawaro/actions/runs/40244771468 وhttps://github.com/M7MMAD-OMAR/kawaro/actions/runs/40245043420 (الثاني يضيف `cargo check --keep-going`). انتهى التشغيلان بالأخضر لأن خطوتي cargo للمعلومة فقط.
 
 النتيجة: يفشل `cargo check --workspace --all-targets` بخطأين بالضبط، كلاهما في `crates/ui`. ويتوقف `cargo test --workspace --no-fail-fast` عند خطأ الترجمة نفسه، لذلك **لم يُشغَّل أي اختبار على macOS بعد**.
 
@@ -26,7 +26,7 @@
 - **S-069b** إصلاح بوابة `startup_notify` في `crates/ui` (أعلاه)، ثم إعادة التشغيل لرؤية أخطاء daemon.
 - **S-069c** تثبيت المحركات على المشغّل (`brew install ffmpeg ghostscript imagemagick`) لتعمل اختبارات محولات المحركات، وتحديد أين يجد macOS محركاته (مسار Homebrew `/opt/homebrew/bin` ليس في مسار بحث تطبيق رسومي افتراضياً).
 - **S-069d** استبدال الافتراضات الخاصة بلينكس في daemon وcore (مجلدات الإعداد والذاكرة المؤقتة والتشغيل، ومكان مقبس IPC، والأيقونة في الشريط) بمقابلاتها في macOS، قصة لكل اكتشاف.
-- **S-069e** جعل المهمة إلزامية حين تخضر، وإضافتها إلى طلبات الدمج.
+- **S-069e** حين يتوفر جهاز Mac، تُشغَّل اختبارات macOS يدوياً قبل أي إصدار لـmacOS (لم تعد هناك مهمة CI، ADR 0019).
 - لاحقاً على جهاز Mac حقيقي (ADR 0009): تكامل Finder والتوقيع والتوثيق (notarization) وتركيز الخلية وموضعها. لا يمكن لمشغّل بلا شاشة أن يُظهر ذلك.
 
 ## لم يُتحقق منه

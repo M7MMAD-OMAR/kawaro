@@ -1,6 +1,6 @@
 # ADR 0009: How Kawaro builds and tests on macOS
 
-Status: accepted
+Status: accepted. Amended by ADR 0019 (2026-12-28): CI was removed with every workflow, so decision 1 no longer runs; the gap list of decision 2 exists (`docs/macos-gap.md`) and decision 4 stands.
 Date: 2026-10-26
 
 ## Context

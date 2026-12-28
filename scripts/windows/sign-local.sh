@@ -15,8 +15,9 @@
 #   pkcs12:PATH   a PKCS#12 bundle with the certificate and its key; the
 #                 passphrase comes from the environment variable
 #                 KAWARO_WIN_SIGN_PASS. This is the release path: the
-#                 packages.yml windows job writes the release-signing
-#                 secrets to a file and calls this script with it.
+#                 maintainer keeps the release-signing secrets in a local
+#                 file on the second machine and calls this script with it
+#                 by hand (S-170 removed the workflow that did this).
 # RELEASE_ZIP is kawaro-<version>-windows-x64.zip from a release. The release
 # mode signs kawaro.exe and kawarod.exe, repacks the zip (its inner
 # SHA256SUMS rewritten over the signed bytes), builds the MSI from the signed

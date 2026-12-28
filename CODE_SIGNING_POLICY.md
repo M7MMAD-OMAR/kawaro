@@ -6,7 +6,7 @@ Kawaro applied to the SignPath Foundation on 2026-10-27 and was declined for lac
 
 ## What is signed
 
-Only artifacts built from this repository's own source code are eligible. The Windows job in `.github/workflows/packages.yml` is prepared to submit `kawaro.exe` and `kawarod.exe` to SignPath before packaging, and the MSI after packaging, once SignPath is approved and configured. Every SignPath request requires manual approval. No third-party binaries are signed.
+Only artifacts built from this repository's own source code are eligible. If SignPath is ever approved and configured, the maintainer would submit `kawaro.exe` and `kawarod.exe` to SignPath before packaging, and the MSI after packaging, by hand from the second machine (GitHub Actions was removed on 2026-12-28, ADR 0019). Every SignPath request requires manual approval. No third-party binaries are signed.
 
 ## Team and code signing roles
 

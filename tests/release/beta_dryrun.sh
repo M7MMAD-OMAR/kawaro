@@ -243,7 +243,5 @@ for s in $DRY $CHK; do
   check "AC9 $s has the SPDX header" grep -q 'SPDX-License-Identifier: GPL-3.0-or-later' "$s"
   check "AC9 $s uses set -euo pipefail" grep -q '^set -euo pipefail' "$s"
 done
-check "AC7 CI installs msitools so these tests do not skip" \
-  bash -c 'sed ":a;/\\\\$/{N;s/\\\\\n//;ba}" .github/workflows/ci.yml | grep "apt-get install" | grep -Eqw "msitools"'
 check "AC7 the working tree is still unchanged at the end" test "$(git status --porcelain)" = "$status_before"
 finish

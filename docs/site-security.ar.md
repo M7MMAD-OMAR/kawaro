@@ -10,7 +10,7 @@
 
 ## لا أسرار في GitHub
 
-لا يستطيع أي سير عمل أن ينشر. يبني `.github/workflows/site-check.yml` الموقع ويفحصه عند طلبات الدمج وعلى `main`، بصلاحيات فارغة في الأعلى و`contents: read` لمهمته، و`persist-credentials: false`، وكل إجراء مثبت ببصمة commit كاملة. لا يستخدم أي سير عمل `pull_request_target` ولا بيانات اعتماد Cloudflare ولا `wrangler-action`. الأسرار الوحيدة هي أسرار توقيع التحديثات في مهمة `update-manifest` داخل البيئة المحمية `release-signing`.
+لا يوجد أي سير عمل في GitHub Actions منذ القصة S-170 (ADR 0019): مجلد `.github/workflows/` حُذف، فلا سير عمل ينشر ولا يقرأ سراً في المستودع. Cloudflare Workers Builds يبني الموقع عند كل دفعة إلى `main`، ولا شيء يعمل في GitHub Actions. بيانات نشر Cloudflare تبقى في Cloudflare وحدها، ومفاتيح توقيع الإصدارات على الجهاز الثاني وحده.
 
 ## رمز النشر
 
