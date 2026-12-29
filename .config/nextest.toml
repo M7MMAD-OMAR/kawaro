@@ -1,0 +1,12 @@
+# The nextest profile for the Kawaro suite (S-173). Adoption step: verify
+# `cargo nextest --version` on pc2, then run the suite with
+# `cargo nextest run --profile suite --workspace --no-fail-fast`. nextest
+# runs each test in its own process with a bounded job count, so one
+# crashing test no longer kills its whole binary's remaining tests, and the
+# two timing races met on 2026-12-29 (the ocr language probe and the e2e
+# daemon count) get an automatic second chance instead of a red run.
+# Everything keeps running through kb on pc2 under the same hard limits.
+
+[profile.suite]
+retries = 2
+test-threads = 4

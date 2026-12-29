@@ -17,7 +17,11 @@
 //   list      print the targets
 //
 // Every target writes tests/out/<time>/<target>.log and the run ends with a
-// summary. The exit status is 1 when any target failed. Built-in Bun APIs
+// summary. The exit status is 1 when any target failed. One suite runs at a
+// time on the machine: a pid lock refuses a second instance, every test
+// harness is capped with RUST_TEST_THREADS (4 by default, override with
+// KAWARO_SUITE_TEST_THREADS), and a load check refuses to start on a busy
+// machine (S-173). Built-in Bun APIs
 // only: there is no package.json. The command line names targets and nothing
 // else: every command is written out in full where it starts, as an
 // argument list, never through a shell. Nothing here compiles on the
@@ -25,7 +29,8 @@
 // `kb -- bun tests/run.ts <target>`. The tests of one crate go through
 // cargo directly (`kb test -p <crate> <name>`).
 
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
+import { cpus } from "node:os";
 import { join } from "node:path";
 
 const root = join(import.meta.dir, "..");
@@ -49,9 +54,69 @@ const io = {
     CARGO_TERM_COLOR: "never",
     KAWARO_NO_NOTIFY: "1",
     KAWARO_E2E_STRICT: "1",
+    // Every cargo test harness spawns threads per core; the cap keeps one
+    // suite bounded on the second machine (S-173). Override with
+    // KAWARO_SUITE_TEST_THREADS.
+    RUST_TEST_THREADS: process.env.KAWARO_SUITE_TEST_THREADS ?? "4",
   },
 } as const;
 const decoder = new TextDecoder();
+
+// ---------------------------------------------------------------- guards
+// The suite melted the second machine on 2026-12-29: two instances ran at
+// once and the load passed 250 until systemd killed the units (S-173).
+// Two guards keep one bounded suite alone on the machine: the suite re runs
+// itself under a kernel flock, so a second instance is refused and the lock
+// survives exactly as long as its holder, and a load check refuses to start
+// on an already busy machine. Bun refuses process.kill with signal 0 and
+// the kb layers hide /proc pids, so a pid file check is impossible here and
+// the kernel lock is the honest primitive.
+
+const lockPath = join(root, "tests", "out", "suite.lock");
+
+// Probe the lock, then run the same command under it. The probe turns a
+// busy machine into a clear refusal; the small window between probe and
+// run only makes a racing instance queue on the blocking lock, never run
+// in parallel.
+async function execUnderLock(): Promise<number> {
+  mkdirSync(join(root, "tests", "out"), { recursive: true });
+  const probe = Bun.spawn(["flock", "--nonblock", lockPath, "-c", "true"], {
+    cwd: root,
+    stdin: "ignore",
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  if ((await probe.exited) !== 0) {
+    console.error("tests/run.ts: another suite holds the lock; not stacking. Wait for it, stop it, or check kb status.");
+    return 2;
+  }
+  const proc = Bun.spawn(
+    ["flock", lockPath, process.execPath, join("tests", "run.ts"), ...process.argv.slice(2)],
+    {
+      cwd: root,
+      stdin: "inherit",
+      stdout: "inherit",
+      stderr: "inherit",
+      env: { ...process.env, KAWARO_SUITE_LOCKED: "1" },
+    },
+  );
+  return await proc.exited;
+}
+
+// Refuse to start while the machine still runs hot from something else.
+function guardLoad(): void {
+  let one = 0;
+  try {
+    one = parseFloat(readFileSync("/proc/loadavg", "utf8").split(" ")[0]);
+  } catch {
+    return; // no /proc/loadavg: nothing to check
+  }
+  const limit = Math.max(4, cpus().length * 1.5);
+  if (one > limit && !process.env.KAWARO_SUITE_ALLOW_OVERLOAD) {
+    console.error(`tests/run.ts: the machine is busy (load ${one} over ${limit.toFixed(1)}); let it settle first, or set KAWARO_SUITE_ALLOW_OVERLOAD=1 to run anyway.`);
+    process.exit(2);
+  }
+}
 
 // Streams one started process to the terminal and to the log, and returns
 // its exit status.
@@ -244,6 +309,10 @@ for (const name of names) {
     console.error("tests/run.ts: unknown target, the targets are: " + Object.keys(targets).join(", "));
     process.exit(2);
   }
+}
+if (!dryRun && !process.env.KAWARO_SUITE_LOCKED) {
+  guardLoad();
+  process.exit(await execUnderLock());
 }
 
 const stamp = new Date().toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);

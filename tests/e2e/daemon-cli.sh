@@ -380,6 +380,14 @@ s6_single_instance() {
   wait "$second_pid" 2>/dev/null || true
   second_rc="$(cat "$SANDBOX/second.rc" 2>/dev/null || echo timeout)"
   second_out="$(cat "$SANDBOX/second.log" 2>/dev/null || true)"
+  # The count is machine wide, so it also sees a kawarod of an earlier
+  # scenario while that process is still winding down. Give strays up to
+  # 3 s to be reaped, then require exactly one; a real leak still fails.
+  local settle=0
+  while [ "$(pgrep -xc kawarod 2>/dev/null || echo 0)" -gt 1 ] && [ "$settle" -lt 30 ]; do
+    sleep 0.1
+    settle=$((settle + 1))
+  done
   n_d="$(pgrep -xc kawarod 2>/dev/null || true)"
   n_d="${n_d:-0}"
   check "scenario 6: exactly one kawarod keeps running and answers ping (up=$up, kawarod processes: $n_d)" \
