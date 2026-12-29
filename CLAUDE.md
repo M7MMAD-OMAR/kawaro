@@ -105,11 +105,11 @@ A new format is a TOML file in `actions/` plus a small adapter. Never put action
 
 ## Status (2026-12-29)
 
-- Current release: 0.5.1 (tag v0.5.1, 2026-11-22); apt and Scoop serve it on every tag. GitHub Actions was removed on 2026-12-28 (S-170, ADR 0019): all tests run on the second machine with `bun tests/run.ts`.
-- Merged: the 0.5.2 hardening landed on main ([PR #13](https://github.com/M7MMAD-OMAR/kawaro/pull/13), merged 2026-12-28, stories S-152 to S-171); the workspace version stays 0.5.1 until the release pass and the `v0.5.2` tag.
+- Current release: 0.5.2 (cut 2026-12-29, tag pending); apt and Scoop serve 0.5.1 until the v0.5.2 tag. GitHub Actions was removed on 2026-12-28 (S-170, ADR 0019): all tests run on the second machine with `bun tests/run.ts`.
+- Merged: the 0.5.2 hardening landed on main ([PR #13](https://github.com/M7MMAD-OMAR/kawaro/pull/13), merged 2026-12-28, stories S-152 to S-171); the workspace version is 0.5.2 (S-172) and the tag and publication remain.
 - Windows stays self-signed (SmartScreen warns); macOS is unsupported; real GNOME and KDE focus ([issue #1](https://github.com/M7MMAD-OMAR/kawaro/issues/1)) and physical Windows stay unchecked.
 - WinGet [winget-pkgs#462805](https://github.com/microsoft/winget-pkgs/pull/462805) is labeled Needs-Attention since 2026-12-13 (a public privacy policy URL and a manifest PrivacyUrl are asked, S-167); AUR and COPR wait for accounts.
-- Full status lives in `docs/PLAN.md` ("Current state") and `docs/distribution-status.md`. Next free story: **S-172**.
+- Full status lives in `docs/PLAN.md` ("Current state") and `docs/distribution-status.md`. Next free story: **S-173**.
 
 ## The 0.5.2 hardening programme (merged 2026-12-28)
 

@@ -47,7 +47,7 @@ Kawaro comes from «كوّارة» (kawwara), an old Arabic word for a beehive. 
 
 ## Download and install
 
-Current release: **0.5.1**, dated 2026-11-22 ([release notes](docs/release-notes-0.5.1.md)).
+Current release: **0.5.2**, dated 2026-12-29 ([release notes](docs/release-notes-0.5.2.md)).
 
 Get the latest release from the [releases page](https://github.com/M7MMAD-OMAR/kawaro/releases/latest), or from [kawaro.sbarah.com](https://kawaro.sbarah.com/).
 
@@ -65,7 +65,7 @@ Every release has a `SHA256SUMS` file to verify your download. Package channels 
 
 **Linux extras.** The package adds Kawaro to the right-click menu of Dolphin, Nautilus and Nemo and starts the service with every session. Nautilus needs `nautilus-python` (Fedora) or `python3-nautilus` (Ubuntu). Thunar is supported too, through `./scripts/install.sh` (a package never edits Thunar's menu file). Opening from the clipboard needs `wl-clipboard` on Wayland or `xclip` on X11.
 
-**From source** (Rust 1.85 or newer, Linux):
+**From source** (Rust 1.88 or newer, Linux):
 
 ```bash
 git clone https://github.com/M7MMAD-OMAR/kawaro
@@ -82,7 +82,7 @@ cd kawaro
 | Windows 10 and 11 | Tested in a virtual Windows 11 machine, historical baseline only | New customization UI runtime and physical hardware unverified; self-signed, SmartScreen warns |
 | Hyprland | Tested in the accepted private native S-139/S-140 scope | Layer/window paths checked in that scope, not universal desktop acceptance |
 | KDE Plasma and GNOME | Virtual/private compositor evidence only | Real desktop focus/activation remains open, [issue #1](https://github.com/M7MMAD-OMAR/kawaro/issues/1) |
-| Fedora, Ubuntu and Debian packages | Tested historical release packages only | 0.5.1 packages and channels not yet verified |
+| Fedora, Ubuntu and Debian packages | Tested: the 0.5.1 checksums were verified and the RPM installed and used on Fedora | apt and Scoop serve 0.5.1; the DEB was never run on a live system |
 | Sway and wlroots | Not tested | Layer path not accepted here |
 | X11 | Tested only in a private virtual X server with xfwm4 | Real GNOME/KDE X11 desktops and file-manager drag sources remain unverified |
 | macOS | Not supported | No runtime acceptance |
@@ -142,7 +142,7 @@ Kawaro is free and built in the open. If it helps you, you can support its devel
 
 ## Distribution and signing
 
-Current release: 0.5.1. apt and Scoop serve it and update on every release. The WinGet package (`Sbarah.Kawaro`) is in review as [winget-pkgs#462805](https://github.com/microsoft/winget-pkgs/pull/462805), labeled Needs-Attention since 2026-12-13: the moderator asked for a public privacy policy URL and a manifest PrivacyUrl; the public privacy pages answer the URL half since S-167 and the pull request waits for the moderator, and the package is not installable until it merges. AUR and COPR wait for accounts that only a person can create. The maintainer has no code signing certificate available, so the Windows build stays self-signed and SmartScreen warns; the Microsoft Store and SignPath are parked, not planned for now. Details: [distribution status](docs/distribution-status.md) and the [code signing policy](CODE_SIGNING_POLICY.md).
+Current release: 0.5.2 (tag pending). apt and Scoop serve 0.5.1 until the v0.5.2 tag publishes and update on every release after it. The WinGet package (`Sbarah.Kawaro`) is in review as [winget-pkgs#462805](https://github.com/microsoft/winget-pkgs/pull/462805), labeled Needs-Attention since 2026-12-13: the moderator asked for a public privacy policy URL and a manifest PrivacyUrl; the public privacy pages answer the URL half since S-167 and the pull request waits for the moderator, and the package is not installable until it merges. AUR and COPR wait for accounts that only a person can create. The maintainer has no code signing certificate available, so the Windows build stays self-signed and SmartScreen warns; the Microsoft Store and SignPath are parked, not planned for now. Details: [distribution status](docs/distribution-status.md) and the [code signing policy](CODE_SIGNING_POLICY.md).
 
 ## License
 

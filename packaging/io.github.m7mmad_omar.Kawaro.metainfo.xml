@@ -51,6 +51,12 @@
   </provides>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.5.2" date="2026-12-29">
+      <description>
+        <p>The hardening release: IPC request limits and a user only socket, input admission for images and PDFs, faster daemon startup and CLI listings, honest config and option validation, resilient user actions, refreshed dependencies with an honest MSRV, the privacy pages and a CLI reference on the site, and all tests moved to the second machine. Real GNOME and KDE focus remains unverified; Windows is self-signed and its physical hardware is unverified, and macOS is unsupported.</p>
+        <p xml:lang="ar">إصدار التحصين: حدود على طلبات IPC ومقبس لمستخدمك وحده، وفحص مدخلات الصور وPDF، وبدء أسرع للخدمة وقوائم أسرع لسطر الأوامر، وتحقق صادق للإعدادات والخيارات، وإجراءات مستخدم مرنة، وتحديث تبعيات مع إعلان MSRV صادق، وصفحات خصوصية ومرجع لسطر الأوامر على الموقع، ونقل كل الاختبارات إلى الجهاز الثاني. يبقى التركيز على GNOME وKDE الحقيقيين غير متحقق منه؛ وويندوز ذاتي التوقيع وعتاده الفعلي غير متحقق منه، وmacOS غير مدعوم.</p>
+      </description>
+    </release>
     <release version="0.5.1" date="2026-11-22">
       <description>
         <p>Preview of the transformed image, named presets, a Results page with safe retry of failed files, reasons for unavailable actions, optional OCR of images and searchable PDFs through system Tesseract and OCRmyPDF, a More cell that reaches every action, typed action options and native customization, opt-in local stdio MCP, more PDF and image operations, DropFirst by default, and Hyprland Escape/release fixes. Originals remain unchanged. Real GNOME and KDE focus remains unverified; Windows is self-signed, its new UI runtime and physical hardware are unverified, and macOS is unsupported.</p>

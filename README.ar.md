@@ -40,7 +40,7 @@
 
 ## التنزيل والتثبيت
 
-الإصدار الحالي: **0.5.1** بتاريخ 2026-11-22 ([ملاحظات الإصدار](docs/release-notes-0.5.1.ar.md)).
+الإصدار الحالي: **0.5.2** بتاريخ 2026-12-29 ([ملاحظات الإصدار](docs/release-notes-0.5.2.ar.md)).
 
 نزّل آخر إصدار من [صفحة الإصدارات](https://github.com/M7MMAD-OMAR/kawaro/releases/latest) أو من [kawaro.sbarah.com](https://kawaro.sbarah.com/).
 
@@ -58,7 +58,7 @@
 
 **ملاحظات لينكس.** تضيف الحزمة كوارو إلى قائمة النقر اليمين في Dolphin وNautilus وNemo وتشغّل الخدمة مع كل جلسة. يحتاج Nautilus إلى `nautilus-python` (Fedora) أو `python3-nautilus` (Ubuntu). وThunar مدعوم أيضاً عبر `./scripts/install.sh` (الحزمة لا تعدّل ملف قائمة Thunar أبداً). ويحتاج الفتح من الحافظة إلى `wl-clipboard` على Wayland أو `xclip` على X11.
 
-**من المصدر** (Rust 1.85 أو أحدث، لينكس):
+**من المصدر** (Rust 1.88 أو أحدث، لينكس):
 
 ```bash
 git clone https://github.com/M7MMAD-OMAR/kawaro
@@ -127,7 +127,7 @@ DropFirst هو الافتراضي: أسقط الملفات ثم اختر، وي�
 
 ## النشر والتوقيع
 
-الإصدار الحالي: 0.5.1. مستودعا apt وScoop يقدّمانه ويحدّثان مع كل إصدار. حزمة WinGet (`Sbarah.Kawaro`) قيد المراجعة في [winget-pkgs#462805](https://github.com/microsoft/winget-pkgs/pull/462805)، وعليها وسم Needs-Attention منذ 2026-12-13: طلب المشرف رابط سياسة خصوصية عاماً وحقلا PrivacyUrl في البيان؛ رابط الخصوصية العام صار حياً منذ S-167، والطلب ما يزال بانتظار المشرف، ولن تتاح الحزمة قبل دمجه. أما AUR وCOPR فينتظران حسابين لا ينشئهما إلا شخص. لا تتوفر لدى المسؤول شهادة توقيع شيفرة، فتبقى نسخة ويندوز موقّعة ذاتياً وتحذّر SmartScreen؛ وMicrosoft Store وSignPath مؤجلان وغير مخططين الآن. التفاصيل في [حالة النشر](docs/distribution-status.md) و[سياسة توقيع الشيفرة](CODE_SIGNING_POLICY.ar.md).
+الإصدار الحالي: 0.5.2 (الوسم معلّق). مستودعا apt وScoop يقدّمان 0.5.1 حتى نشر وسم v0.5.2 ويحدّثان مع كل إصدار بعده. حزمة WinGet (`Sbarah.Kawaro`) قيد المراجعة في [winget-pkgs#462805](https://github.com/microsoft/winget-pkgs/pull/462805)، وعليها وسم Needs-Attention منذ 2026-12-13: طلب المشرف رابط سياسة خصوصية عاماً وحقلا PrivacyUrl في البيان؛ رابط الخصوصية العام صار حياً منذ S-167، والطلب ما يزال بانتظار المشرف، ولن تتاح الحزمة قبل دمجه. أما AUR وCOPR فينتظران حسابين لا ينشئهما إلا شخص. لا تتوفر لدى المسؤول شهادة توقيع شيفرة، فتبقى نسخة ويندوز موقّعة ذاتياً وتحذّر SmartScreen؛ وMicrosoft Store وSignPath مؤجلان وغير مخططين الآن. التفاصيل في [حالة النشر](docs/distribution-status.md) و[سياسة توقيع الشيفرة](CODE_SIGNING_POLICY.ar.md).
 
 ## الرخصة
 

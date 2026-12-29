@@ -1,0 +1,16 @@
+{
+  "en": [
+    "The daemon has request and socket limits; only your user reaches it",
+    "Hostile images and PDFs are refused before decode; odd file names convert",
+    "Faster daemon startup, CLI listings, hive frames and a quieter tray",
+    "Honest config and option validation; one broken action file no longer wins",
+    "Privacy pages, a CLI reference, and tests moved to the second machine"
+  ],
+  "ar": [
+    "الخدمة بحدود طلبات ومقبس يصل إليه مستخدمك وحده",
+    "الصور وPDF المعادية تُرفض قبل الفك، والأسماء الغريبة تتحول",
+    "بدء أسرع للخدمة وقوائم سطر الأوامر وإطارات الخلية وأيقونة أهدأ",
+    "تحقق صادق للإعدادات والخيارات، وملف إجراءات معطوب لم يعد يحذف البقية",
+    "صفحات خصوصية ومرجع لسطر الأوامر، والاختبارات على الجهاز الثاني"
+  ]
+}
