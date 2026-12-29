@@ -1,0 +1,16 @@
+# One off runner label probe (S-172 publication debugging): answers whether
+# the ubuntu-22.04 label still provisions runners compared to 24.04.
+# Removed after the answer.
+name: Probe
+on:
+  workflow_dispatch:
+
+jobs:
+  old-label:
+    runs-on: ubuntu-22.04
+    steps:
+      - run: echo "22.04 runner alive"
+  current-label:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "24.04 runner alive"
