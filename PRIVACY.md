@@ -21,7 +21,11 @@ Kawaro is a local file converter. Your files stay on your machine.
   (`mcp-audit.jsonl`) live in the settings folder: `~/.config/kawaro` on
   Linux, `%APPDATA%\Kawaro` on Windows. The background service keeps one log
   file on Windows, `%LOCALAPPDATA%\Kawaro\logs\kawarod.log`; on Linux it logs
-  to the system journal. Nothing in these files is sent anywhere.
+  to the system journal. Nothing in these files is sent anywhere. Nothing
+  rotates them or moves them off the machine either: they stay until you
+  delete them. To clear the service log, delete `kawarod.log` and the
+  service recreates it at the next start; on Linux, clear or drop the
+  service entries with your journal tools.
 - **Third party components.** The Slint UI library (MIT) is compiled in and
   makes no network calls. The optional engines (FFmpeg, LibreOffice,
   Ghostscript) are local processes taken from your system or installed at your
