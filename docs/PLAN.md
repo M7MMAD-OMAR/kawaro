@@ -2,19 +2,19 @@
 
 The original planning document was never exported, so this plan rebuilds it from `CLAUDE.md` and the hive spike (`docs/adr/0001-ui-toolkit.md`). Any later conflict is settled here with a written decision. The status facts above the history are checked by hand; `tests/docs/test_status_sync.sh` fails when this page, `CLAUDE.md` and the READMEs disagree.
 
-## Current state (checked by hand, 2026-12-28)
+## Current state (checked by hand, 2026-12-29)
 
 - Current release: 0.5.1 (tag v0.5.1, 2026-11-22). apt and Scoop serve 0.5.1 and update on every tag. GitHub Actions was removed on 2026-12-28 (S-170, ADR 0019): all tests run on the second machine (`bun tests/run.ts`).
-- In progress: the 0.5.2 hardening on branch `hardening/0.5.2`, draft [PR #13](https://github.com/M7MMAD-OMAR/kawaro/pull/13), stories S-152 to S-171: IPC request limits, engine input admission, startup latency, the test runner on the second machine (S-170), and the site and documentation truth stories (S-167, S-168).
+- Merged: the 0.5.2 hardening is on main ([PR #13](https://github.com/M7MMAD-OMAR/kawaro/pull/13), merged 2026-12-28, stories S-152 to S-171): IPC request limits, engine input admission, startup latency, the test runner on the second machine (S-170), and the site and documentation truth stories (S-167, S-168). Next comes the release pass and the `v0.5.2` tag; the workspace version stays 0.5.1 until both happen.
 - Next free story: **S-172**.
 - Open risks: focus and activation on real GNOME and KDE ([issue #1](https://github.com/M7MMAD-OMAR/kawaro/issues/1)); physical Windows hardware never checked; fresh show and preview timing, IME and hotplug unverified, and the S-138 whole-output coverage open ([issue #9](https://github.com/M7MMAD-OMAR/kawaro/issues/9)); Windows self-signed, so SmartScreen warns; macOS unsupported.
-- Blocked on the owner or outside resources: the WinGet pull request [winget-pkgs#462805](https://github.com/microsoft/winget-pkgs/pull/462805) carries the label Needs-Attention since 2026-12-13 (the moderator asks for a public privacy policy URL and a manifest PrivacyUrl; S-167 in progress); AUR and COPR need accounts only a person can create; Windows code signing stays parked. Details: [distribution status](distribution-status.md) and the blocked table below.
+- Blocked on the owner or outside resources: the WinGet pull request [winget-pkgs#462805](https://github.com/microsoft/winget-pkgs/pull/462805) carries the label Needs-Attention since 2026-12-13 (the moderator asks for a public privacy policy URL and a manifest PrivacyUrl; S-167 published the public privacy pages and the pull request still waits); AUR and COPR need accounts only a person can create; Windows code signing stays parked. Details: [distribution status](distribution-status.md) and the blocked table below.
 
 Everything below this heading is dated history.
 
 ## Active feature programme of 2026-11-15 (shipped in 0.5.1)
 
-The owner requested complete research and planning for the next useful features, then authorized full source implementation on 2026-11-15. This programme was the development order from then until the 0.5.1 release; it shipped in 0.5.1 except S-138, which stays a draft. The current work is the 0.5.2 hardening (see Current state).
+The owner requested complete research and planning for the next useful features, then authorized full source implementation on 2026-11-15. This programme was the development order from then until the 0.5.1 release; it shipped in 0.5.1 except S-138, which stays a draft. The 0.5.2 hardening merged on main and the release pass follows it (see Current state).
 
 - Product scope and decisions: [next features specification](specs/2026-11-15-next-features.md).
 - Current source and official technical sources: [research evidence](research/2026-11-15-next-features-evidence.md).
@@ -70,7 +70,7 @@ Everything here is **not checked**. None of it can be closed by an agent alone.
 | S-108 M1 and M2, S-094b desktop clipboard, S-110 and S-111 nested Hyprland and live session, S-105 KWin scripts | A live desktop session of each kind run by the maintainer | not checked |
 | AUR channel (S-078b, S-078c) | An AUR account and SSH key, then `AUR_ENABLED` set (`docs/distribution-channels/aur.md`) | not checked |
 | COPR channel (S-016) | A Fedora Account System user, the COPR project and `COPR_CONFIG` secret (`docs/distribution-channels/copr.md`) | not checked |
-| WinGet package | The moderator's requests answered (a public privacy policy URL and a manifest PrivacyUrl, S-167, in progress), then approval of [winget-pkgs#462805](https://github.com/microsoft/winget-pkgs/pull/462805) (Needs-Attention since 2026-12-13), then the winget job switched on | not checked |
+| WinGet package | The moderator's requests fully answered (the public privacy policy URL exists since S-167; confirm the manifest `PrivacyUrl` and reply), then approval of [winget-pkgs#462805](https://github.com/microsoft/winget-pkgs/pull/462805) (Needs-Attention since 2026-12-13), then the winget job switched on | not checked |
 | Windows code signing | A certificate or an accepted signing programme; parked, the build stays self-signed | not checked |
 
 | Release | State |

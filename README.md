@@ -142,7 +142,7 @@ Kawaro is free and built in the open. If it helps you, you can support its devel
 
 ## Distribution and signing
 
-Current release: 0.5.1. apt and Scoop serve it and update on every release. The WinGet package (`Sbarah.Kawaro`) is in review as [winget-pkgs#462805](https://github.com/microsoft/winget-pkgs/pull/462805), labeled Needs-Attention since 2026-12-13: the moderator asked for a public privacy policy URL and a manifest PrivacyUrl, the fix is in progress, and the package is not installable until the pull request merges. AUR and COPR wait for accounts that only a person can create. The maintainer has no code signing certificate available, so the Windows build stays self-signed and SmartScreen warns; the Microsoft Store and SignPath are parked, not planned for now. Details: [distribution status](docs/distribution-status.md) and the [code signing policy](CODE_SIGNING_POLICY.md).
+Current release: 0.5.1. apt and Scoop serve it and update on every release. The WinGet package (`Sbarah.Kawaro`) is in review as [winget-pkgs#462805](https://github.com/microsoft/winget-pkgs/pull/462805), labeled Needs-Attention since 2026-12-13: the moderator asked for a public privacy policy URL and a manifest PrivacyUrl; the public privacy pages answer the URL half since S-167 and the pull request waits for the moderator, and the package is not installable until it merges. AUR and COPR wait for accounts that only a person can create. The maintainer has no code signing certificate available, so the Windows build stays self-signed and SmartScreen warns; the Microsoft Store and SignPath are parked, not planned for now. Details: [distribution status](docs/distribution-status.md) and the [code signing policy](CODE_SIGNING_POLICY.md).
 
 ## License
 

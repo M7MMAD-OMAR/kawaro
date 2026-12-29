@@ -103,17 +103,17 @@ A new format is a TOML file in `actions/` plus a small adapter. Never put action
 - Windows 11: the modern menu needs IExplorerCommand and a signed sparse package. The legacy menu through registry keys works unsigned.
 - Measured 2026-10-26: Alt alone is accepted by the BindShortcuts exchange but never activates on GNOME 50 or KWin 6.7.5; Super+Z passes on both. No story may claim Alt through the portal.
 
-## Status (2026-12-28)
+## Status (2026-12-29)
 
 - Current release: 0.5.1 (tag v0.5.1, 2026-11-22); apt and Scoop serve it on every tag. GitHub Actions was removed on 2026-12-28 (S-170, ADR 0019): all tests run on the second machine with `bun tests/run.ts`.
-- In progress: the 0.5.2 hardening on branch `hardening/0.5.2` (draft [PR #13](https://github.com/M7MMAD-OMAR/kawaro/pull/13), stories S-152 to S-171).
+- Merged: the 0.5.2 hardening landed on main ([PR #13](https://github.com/M7MMAD-OMAR/kawaro/pull/13), merged 2026-12-28, stories S-152 to S-171); the workspace version stays 0.5.1 until the release pass and the `v0.5.2` tag.
 - Windows stays self-signed (SmartScreen warns); macOS is unsupported; real GNOME and KDE focus ([issue #1](https://github.com/M7MMAD-OMAR/kawaro/issues/1)) and physical Windows stay unchecked.
 - WinGet [winget-pkgs#462805](https://github.com/microsoft/winget-pkgs/pull/462805) is labeled Needs-Attention since 2026-12-13 (a public privacy policy URL and a manifest PrivacyUrl are asked, S-167); AUR and COPR wait for accounts.
 - Full status lives in `docs/PLAN.md` ("Current state") and `docs/distribution-status.md`. Next free story: **S-172**.
 
-## Active programme: the 0.5.2 hardening
+## The 0.5.2 hardening programme (merged 2026-12-28)
 
-- Branch `hardening/0.5.2`, draft [PR #13](https://github.com/M7MMAD-OMAR/kawaro/pull/13): IPC request limits and socket permissions, image, PDF and engine input admission, startup latency (the daemon answers before the engine probes), the test runner on the second machine (S-170), dependency refresh and an honest MSRV. Stories S-152 to S-171; the PR body lists them.
+- Merged on main through [PR #13](https://github.com/M7MMAD-OMAR/kawaro/pull/13): IPC request limits and socket permissions, image, PDF and engine input admission, startup latency (the daemon answers before the engine probes), the test runner on the second machine (S-170), dependency refresh and an honest MSRV. Stories S-152 to S-171; the PR body lists them. Next step per the working rules: the release pass (the whole suite once, the two Windows cross stages, the compositor rig, a fresh review) before the `v0.5.2` tag.
 - Every fix lands with tests that fail before the fix and pass after it. Documentation and site truth are programme stories too (S-167 site, S-168 docs).
 - Standing rules from the previous programme: no automatic tagging or publication, and no platform acceptance claim without the evidence named in `docs/PLAN.md`.
 
